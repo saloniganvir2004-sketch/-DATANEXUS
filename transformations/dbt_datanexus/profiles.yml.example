@@ -1,0 +1,12 @@
+dbt_datanexus:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: 127.0.0.1
+      user: datanexus
+      password: "{{ env_var('DATANEXUS_PG_PASSWORD', 'datanexus_local_dev') }}"
+      port: 55432
+      dbname: datanexus
+      schema: public
+      threads: 4

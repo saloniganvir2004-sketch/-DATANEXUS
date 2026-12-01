@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: datanexus-postgres
+    environment:
+      POSTGRES_USER: ${DATANEXUS_PG_USER:-datanexus}
+      POSTGRES_PASSWORD: ${DATANEXUS_PG_PASSWORD:-datanexus_local_dev}
+      POSTGRES_DB: ${DATANEXUS_PG_DB:-datanexus}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATANEXUS_PG_USER:-datanexus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  datanexus-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: datanexus-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATANEXUS_DATABASE_URL: postgresql+psycopg://${DATANEXUS_PG_USER:-datanexus}:${DATANEXUS_PG_PASSWORD:-datanexus_local_dev}@postgres:5432/${DATANEXUS_PG_DB:-datanexus}
+      DATANEXUS_API_HOST: 0.0.0.0
+      DATANEXUS_API_PORT: 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./benchmarks/results:/app/benchmarks/results
+
+  datanexus-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: datanexus-dashboard
+    depends_on:
+      - datanexus-api
+    environment:
+      DATANEXUS_API_BASE_URL: http://datanexus-api:8000
+    ports:
+      - "8501:8501"
+
+  # Version 2.0 Optional Infrastructure Profiles
+  minio:
+    image: minio/minio:latest
+    profiles: ["v2-storage"]
+    container_name: datanexus-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minio_dev_user}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minio_dev_password}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  kafka:
+    image: apache/kafka:3.9.0
+    profiles: ["v2-streaming"]
+    container_name: datanexus-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "9092:9092"
+
+volumes:
+  pgdata:
+  miniodata:

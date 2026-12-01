@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Local databases & runtime data
+.pgdata/
+*.db
+*.sqlite
+*.sqlite3
+data/lakehouse/bronze/*
+data/lakehouse/silver/*
+data/lakehouse/gold/*
+data/lakehouse/dlq/*
+data/lakehouse/checkpoints/*
+data/lakehouse/stream_queue/*
+!data/lakehouse/**/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+logs/
+*.log
+
+# Spark & Derby
+derby.log
+metastore_db/
+spark-warehouse/
+
+# Testing & tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride

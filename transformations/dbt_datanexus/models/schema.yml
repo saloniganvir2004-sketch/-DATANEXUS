@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Cleaned and standardized order records staged from Bronze."
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests: [not_null]
+      - name: quantity
+        tests: [not_null]
+
+  - name: int_orders_enriched
+    description: "Orders joined with customer and product dimensions."
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+
+  - name: mart_customer_revenue
+    description: "Gold customer revenue aggregation mart."
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: total_revenue
+        tests: [not_null]

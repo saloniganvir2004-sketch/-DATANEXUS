@@ -1,0 +1,261 @@
+{
+  "generated_at": "2026-12-01T05:41:08.472685+00:00",
+  "environment": {
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "python_version": "3.12.15",
+    "cpu_count": 10,
+    "total_ram_gb": 16.0,
+    "spark_version": "4.0.5"
+  },
+  "results": [
+    {
+      "experiment_name": "batch_agg_small",
+      "category": "batch_scaling",
+      "engine": "pandas",
+      "dataset_size": 5000,
+      "duration_ms": 22.17,
+      "throughput_rps": 225530.0,
+      "memory_mb": 181.66,
+      "metrics": {
+        "scale": "small"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_small",
+      "category": "batch_scaling",
+      "engine": "duckdb_sql",
+      "dataset_size": 5000,
+      "duration_ms": 4.95,
+      "throughput_rps": 1010101.01,
+      "memory_mb": 192.02,
+      "metrics": {
+        "scale": "small"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_small",
+      "category": "batch_scaling",
+      "engine": "pyspark",
+      "dataset_size": 5000,
+      "duration_ms": 1555.23,
+      "throughput_rps": 3214.96,
+      "memory_mb": 192.78,
+      "metrics": {
+        "scale": "small",
+        "spark_version": "4.0.5"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_medium",
+      "category": "batch_scaling",
+      "engine": "pandas",
+      "dataset_size": 50000,
+      "duration_ms": 9.32,
+      "throughput_rps": 5364806.87,
+      "memory_mb": 262.81,
+      "metrics": {
+        "scale": "medium"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_medium",
+      "category": "batch_scaling",
+      "engine": "duckdb_sql",
+      "dataset_size": 50000,
+      "duration_ms": 5.02,
+      "throughput_rps": 9960159.36,
+      "memory_mb": 262.97,
+      "metrics": {
+        "scale": "medium"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_medium",
+      "category": "batch_scaling",
+      "engine": "pyspark",
+      "dataset_size": 50000,
+      "duration_ms": 135.45,
+      "throughput_rps": 369139.9,
+      "memory_mb": 262.97,
+      "metrics": {
+        "scale": "medium",
+        "spark_version": "4.0.5"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_large",
+      "category": "batch_scaling",
+      "engine": "pandas",
+      "dataset_size": 200000,
+      "duration_ms": 32.57,
+      "throughput_rps": 6140620.2,
+      "memory_mb": 480.92,
+      "metrics": {
+        "scale": "large"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_large",
+      "category": "batch_scaling",
+      "engine": "duckdb_sql",
+      "dataset_size": 200000,
+      "duration_ms": 7.12,
+      "throughput_rps": 28089887.64,
+      "memory_mb": 481.88,
+      "metrics": {
+        "scale": "large"
+      }
+    },
+    {
+      "experiment_name": "batch_agg_large",
+      "category": "batch_scaling",
+      "engine": "pyspark",
+      "dataset_size": 200000,
+      "duration_ms": 127.5,
+      "throughput_rps": 1568627.45,
+      "memory_mb": 481.88,
+      "metrics": {
+        "scale": "large",
+        "spark_version": "4.0.5"
+      }
+    },
+    {
+      "experiment_name": "partition_pruning_unpartitioned",
+      "category": "partition_pruning",
+      "engine": "duckdb_parquet",
+      "dataset_size": 100000,
+      "duration_ms": 1.19,
+      "throughput_rps": 84033613.45,
+      "memory_mb": 550.3,
+      "metrics": {
+        "partitioned": false,
+        "target_date": "2026-11-07"
+      }
+    },
+    {
+      "experiment_name": "partition_pruning_hive",
+      "category": "partition_pruning",
+      "engine": "duckdb_parquet",
+      "dataset_size": 100000,
+      "duration_ms": 0.93,
+      "throughput_rps": 100000000.0,
+      "memory_mb": 550.3,
+      "metrics": {
+        "partitioned": true,
+        "target_date": "2026-11-07",
+        "speedup_vs_unpartitioned": 1.28
+      }
+    },
+    {
+      "experiment_name": "ingestion_full_load_10k",
+      "category": "incremental_vs_full",
+      "engine": "pyarrow_parquet",
+      "dataset_size": 10000,
+      "duration_ms": 3.63,
+      "throughput_rps": 2754820.94,
+      "memory_mb": 556.38,
+      "metrics": {
+        "mode": "full_load"
+      }
+    },
+    {
+      "experiment_name": "ingestion_incremental_1k_delta",
+      "category": "incremental_vs_full",
+      "engine": "pyarrow_parquet",
+      "dataset_size": 1000,
+      "duration_ms": 1.06,
+      "throughput_rps": 943396.23,
+      "memory_mb": 556.38,
+      "metrics": {
+        "mode": "incremental",
+        "latency_reduction_pct": 70.8
+      }
+    },
+    {
+      "experiment_name": "dq_validation_5k",
+      "category": "data_quality",
+      "engine": "datanexus_dq",
+      "dataset_size": 5000,
+      "duration_ms": 3.14,
+      "throughput_rps": 1592356.69,
+      "memory_mb": 559.45,
+      "metrics": {
+        "quality_score": 100.0,
+        "rules_evaluated": 4
+      }
+    },
+    {
+      "experiment_name": "dq_validation_50k",
+      "category": "data_quality",
+      "engine": "datanexus_dq",
+      "dataset_size": 50000,
+      "duration_ms": 36.53,
+      "throughput_rps": 1368738.02,
+      "memory_mb": 585.12,
+      "metrics": {
+        "quality_score": 100.0,
+        "rules_evaluated": 4
+      }
+    },
+    {
+      "experiment_name": "streaming_produce_2k",
+      "category": "streaming",
+      "engine": "local_stream_broker",
+      "dataset_size": 2000,
+      "duration_ms": 11.54,
+      "throughput_rps": 173310.23,
+      "memory_mb": 592.08,
+      "metrics": {
+        "phase": "produce"
+      }
+    },
+    {
+      "experiment_name": "streaming_consume_2k",
+      "category": "streaming",
+      "engine": "local_stream_consumer",
+      "dataset_size": 2000,
+      "duration_ms": 192.06,
+      "throughput_rps": 10413.41,
+      "memory_mb": 592.08,
+      "metrics": {
+        "events_valid": 1896,
+        "events_dlq": 104
+      }
+    },
+    {
+      "experiment_name": "pipeline_full_etl",
+      "category": "fault_recovery",
+      "engine": "dag_runner_pyspark",
+      "dataset_size": 15450,
+      "duration_ms": 3233.48,
+      "throughput_rps": 4778.13,
+      "memory_mb": 610.27,
+      "metrics": {
+        "tasks_executed": 6,
+        "status": "success"
+      }
+    },
+    {
+      "experiment_name": "pipeline_checkpoint_recovery",
+      "category": "fault_recovery",
+      "engine": "recovery_engine",
+      "dataset_size": 15450,
+      "duration_ms": 590.94,
+      "throughput_rps": 26144.79,
+      "memory_mb": 610.27,
+      "metrics": {
+        "failed_task": "spark_gold_marts",
+        "skipped_upstream_tasks": [
+          "ingest_customers",
+          "ingest_orders",
+          "ingest_products",
+          "spark_silver_orders",
+          "validate_orders_bronze"
+        ],
+        "recovery_status": "recovered",
+        "time_saved_pct": 81.72
+      }
+    }
+  ]
+}

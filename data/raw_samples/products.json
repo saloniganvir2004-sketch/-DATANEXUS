@@ -1,0 +1,842 @@
+[
+  {
+    "product_id": "PROD-201",
+    "product_name": "Cloud Node X1",
+    "category": "Cloud Hardware",
+    "list_price": 1480.28,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-202",
+    "product_name": "Storage Node X2",
+    "category": "Storage Systems",
+    "list_price": 3100.76,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-203",
+    "product_name": "Industrial Node X3",
+    "category": "Industrial IoT",
+    "list_price": 233.04,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-204",
+    "product_name": "Industrial Node X4",
+    "category": "Industrial IoT",
+    "list_price": 3495.92,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-205",
+    "product_name": "Networking Node X5",
+    "category": "Networking",
+    "list_price": 2671.34,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-206",
+    "product_name": "Cloud Node X6",
+    "category": "Cloud Hardware",
+    "list_price": 3021.3,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-207",
+    "product_name": "Cloud Node X7",
+    "category": "Cloud Hardware",
+    "list_price": 1267.08,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-208",
+    "product_name": "Industrial Node X8",
+    "category": "Industrial IoT",
+    "list_price": 3725.92,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-209",
+    "product_name": "Analytics Node X9",
+    "category": "Analytics SaaS",
+    "list_price": 2188.36,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-210",
+    "product_name": "Analytics Node X10",
+    "category": "Analytics SaaS",
+    "list_price": 201.01,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-211",
+    "product_name": "Analytics Node X11",
+    "category": "Analytics SaaS",
+    "list_price": 1530.8,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-212",
+    "product_name": "Analytics Node X12",
+    "category": "Analytics SaaS",
+    "list_price": 1183.12,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-213",
+    "product_name": "Networking Node X13",
+    "category": "Networking",
+    "list_price": 3741.26,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-214",
+    "product_name": "Networking Node X14",
+    "category": "Networking",
+    "list_price": 1456.34,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-215",
+    "product_name": "Networking Node X15",
+    "category": "Networking",
+    "list_price": 2921.78,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-216",
+    "product_name": "Storage Node X16",
+    "category": "Storage Systems",
+    "list_price": 1156.16,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-217",
+    "product_name": "Networking Node X17",
+    "category": "Networking",
+    "list_price": 376.63,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-218",
+    "product_name": "Storage Node X18",
+    "category": "Storage Systems",
+    "list_price": 1268.42,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-219",
+    "product_name": "Cloud Node X19",
+    "category": "Cloud Hardware",
+    "list_price": 1410.2,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-220",
+    "product_name": "Analytics Node X20",
+    "category": "Analytics SaaS",
+    "list_price": 1900.0,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-221",
+    "product_name": "Industrial Node X21",
+    "category": "Industrial IoT",
+    "list_price": 2912.21,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-222",
+    "product_name": "Networking Node X22",
+    "category": "Networking",
+    "list_price": 224.82,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-223",
+    "product_name": "Storage Node X23",
+    "category": "Storage Systems",
+    "list_price": 4192.32,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-224",
+    "product_name": "Cloud Node X24",
+    "category": "Cloud Hardware",
+    "list_price": 360.5,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-225",
+    "product_name": "Analytics Node X25",
+    "category": "Analytics SaaS",
+    "list_price": 2178.82,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-226",
+    "product_name": "Cloud Node X26",
+    "category": "Cloud Hardware",
+    "list_price": 641.68,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-227",
+    "product_name": "Cloud Node X27",
+    "category": "Cloud Hardware",
+    "list_price": 572.98,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-228",
+    "product_name": "Analytics Node X28",
+    "category": "Analytics SaaS",
+    "list_price": 1552.29,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-229",
+    "product_name": "Storage Node X29",
+    "category": "Storage Systems",
+    "list_price": 685.92,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-230",
+    "product_name": "Analytics Node X30",
+    "category": "Analytics SaaS",
+    "list_price": 1593.23,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-231",
+    "product_name": "Storage Node X31",
+    "category": "Storage Systems",
+    "list_price": 620.57,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-232",
+    "product_name": "Networking Node X32",
+    "category": "Networking",
+    "list_price": 1354.01,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-233",
+    "product_name": "Industrial Node X33",
+    "category": "Industrial IoT",
+    "list_price": 4036.12,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-234",
+    "product_name": "Industrial Node X34",
+    "category": "Industrial IoT",
+    "list_price": 2120.53,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-235",
+    "product_name": "Storage Node X35",
+    "category": "Storage Systems",
+    "list_price": 537.83,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-236",
+    "product_name": "Networking Node X36",
+    "category": "Networking",
+    "list_price": 939.68,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-237",
+    "product_name": "Networking Node X37",
+    "category": "Networking",
+    "list_price": 879.94,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-238",
+    "product_name": "Cloud Node X38",
+    "category": "Cloud Hardware",
+    "list_price": 1925.43,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-239",
+    "product_name": "Cloud Node X39",
+    "category": "Cloud Hardware",
+    "list_price": 3413.44,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-240",
+    "product_name": "Analytics Node X40",
+    "category": "Analytics SaaS",
+    "list_price": 2994.3,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-241",
+    "product_name": "Analytics Node X41",
+    "category": "Analytics SaaS",
+    "list_price": 3583.0,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-242",
+    "product_name": "Analytics Node X42",
+    "category": "Analytics SaaS",
+    "list_price": 2160.85,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-243",
+    "product_name": "Industrial Node X43",
+    "category": "Industrial IoT",
+    "list_price": 3336.86,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-244",
+    "product_name": "Networking Node X44",
+    "category": "Networking",
+    "list_price": 158.1,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-245",
+    "product_name": "Networking Node X45",
+    "category": "Networking",
+    "list_price": 3385.0,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-246",
+    "product_name": "Storage Node X46",
+    "category": "Storage Systems",
+    "list_price": 3719.51,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-247",
+    "product_name": "Analytics Node X47",
+    "category": "Analytics SaaS",
+    "list_price": 1701.76,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-248",
+    "product_name": "Storage Node X48",
+    "category": "Storage Systems",
+    "list_price": 1754.21,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-249",
+    "product_name": "Storage Node X49",
+    "category": "Storage Systems",
+    "list_price": 355.14,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-250",
+    "product_name": "Cloud Node X50",
+    "category": "Cloud Hardware",
+    "list_price": 1916.84,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-251",
+    "product_name": "Industrial Node X51",
+    "category": "Industrial IoT",
+    "list_price": 3693.41,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-252",
+    "product_name": "Industrial Node X52",
+    "category": "Industrial IoT",
+    "list_price": 1844.8,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-253",
+    "product_name": "Cloud Node X53",
+    "category": "Cloud Hardware",
+    "list_price": 2199.64,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-254",
+    "product_name": "Industrial Node X54",
+    "category": "Industrial IoT",
+    "list_price": 721.32,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-255",
+    "product_name": "Analytics Node X55",
+    "category": "Analytics SaaS",
+    "list_price": 3982.0,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-256",
+    "product_name": "Cloud Node X56",
+    "category": "Cloud Hardware",
+    "list_price": 1089.26,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-257",
+    "product_name": "Industrial Node X57",
+    "category": "Industrial IoT",
+    "list_price": 2643.47,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-258",
+    "product_name": "Storage Node X58",
+    "category": "Storage Systems",
+    "list_price": 2709.74,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-259",
+    "product_name": "Industrial Node X59",
+    "category": "Industrial IoT",
+    "list_price": 2783.4,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-260",
+    "product_name": "Storage Node X60",
+    "category": "Storage Systems",
+    "list_price": 220.0,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-261",
+    "product_name": "Cloud Node X61",
+    "category": "Cloud Hardware",
+    "list_price": 237.71,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-262",
+    "product_name": "Industrial Node X62",
+    "category": "Industrial IoT",
+    "list_price": 3232.65,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-263",
+    "product_name": "Storage Node X63",
+    "category": "Storage Systems",
+    "list_price": 2701.45,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-264",
+    "product_name": "Storage Node X64",
+    "category": "Storage Systems",
+    "list_price": 1251.43,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-265",
+    "product_name": "Networking Node X65",
+    "category": "Networking",
+    "list_price": 1065.49,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-266",
+    "product_name": "Analytics Node X66",
+    "category": "Analytics SaaS",
+    "list_price": 1931.66,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-267",
+    "product_name": "Industrial Node X67",
+    "category": "Industrial IoT",
+    "list_price": 1873.8,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-268",
+    "product_name": "Networking Node X68",
+    "category": "Networking",
+    "list_price": 895.9,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-269",
+    "product_name": "Analytics Node X69",
+    "category": "Analytics SaaS",
+    "list_price": 3625.02,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-270",
+    "product_name": "Analytics Node X70",
+    "category": "Analytics SaaS",
+    "list_price": 4097.78,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-271",
+    "product_name": "Analytics Node X71",
+    "category": "Analytics SaaS",
+    "list_price": 2186.68,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-272",
+    "product_name": "Analytics Node X72",
+    "category": "Analytics SaaS",
+    "list_price": 1052.45,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-273",
+    "product_name": "Analytics Node X73",
+    "category": "Analytics SaaS",
+    "list_price": 1915.27,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-274",
+    "product_name": "Cloud Node X74",
+    "category": "Cloud Hardware",
+    "list_price": 259.06,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-275",
+    "product_name": "Storage Node X75",
+    "category": "Storage Systems",
+    "list_price": 1784.68,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-276",
+    "product_name": "Analytics Node X76",
+    "category": "Analytics SaaS",
+    "list_price": 3925.0,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-277",
+    "product_name": "Industrial Node X77",
+    "category": "Industrial IoT",
+    "list_price": 3216.72,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-278",
+    "product_name": "Storage Node X78",
+    "category": "Storage Systems",
+    "list_price": 1986.75,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-279",
+    "product_name": "Networking Node X79",
+    "category": "Networking",
+    "list_price": 145.2,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-280",
+    "product_name": "Storage Node X80",
+    "category": "Storage Systems",
+    "list_price": 1946.96,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-281",
+    "product_name": "Industrial Node X81",
+    "category": "Industrial IoT",
+    "list_price": 2470.46,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-282",
+    "product_name": "Cloud Node X82",
+    "category": "Cloud Hardware",
+    "list_price": 1216.91,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-283",
+    "product_name": "Analytics Node X83",
+    "category": "Analytics SaaS",
+    "list_price": 2276.8,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-284",
+    "product_name": "Networking Node X84",
+    "category": "Networking",
+    "list_price": 604.96,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-285",
+    "product_name": "Analytics Node X85",
+    "category": "Analytics SaaS",
+    "list_price": 3219.77,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-286",
+    "product_name": "Cloud Node X86",
+    "category": "Cloud Hardware",
+    "list_price": 1711.81,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-287",
+    "product_name": "Analytics Node X87",
+    "category": "Analytics SaaS",
+    "list_price": 2345.43,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-288",
+    "product_name": "Networking Node X88",
+    "category": "Networking",
+    "list_price": 2142.16,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-289",
+    "product_name": "Storage Node X89",
+    "category": "Storage Systems",
+    "list_price": 2873.33,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-290",
+    "product_name": "Industrial Node X90",
+    "category": "Industrial IoT",
+    "list_price": 4096.57,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-291",
+    "product_name": "Analytics Node X91",
+    "category": "Analytics SaaS",
+    "list_price": 3348.62,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-292",
+    "product_name": "Storage Node X92",
+    "category": "Storage Systems",
+    "list_price": 3946.58,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-293",
+    "product_name": "Industrial Node X93",
+    "category": "Industrial IoT",
+    "list_price": 2549.82,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-294",
+    "product_name": "Storage Node X94",
+    "category": "Storage Systems",
+    "list_price": 216.1,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-295",
+    "product_name": "Industrial Node X95",
+    "category": "Industrial IoT",
+    "list_price": 3011.12,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-296",
+    "product_name": "Storage Node X96",
+    "category": "Storage Systems",
+    "list_price": 1945.96,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-297",
+    "product_name": "Analytics Node X97",
+    "category": "Analytics SaaS",
+    "list_price": 3915.11,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-298",
+    "product_name": "Industrial Node X98",
+    "category": "Industrial IoT",
+    "list_price": 1680.15,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-299",
+    "product_name": "Storage Node X99",
+    "category": "Storage Systems",
+    "list_price": 1445.29,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-300",
+    "product_name": "Storage Node X100",
+    "category": "Storage Systems",
+    "list_price": 1293.43,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-301",
+    "product_name": "Analytics Node X101",
+    "category": "Analytics SaaS",
+    "list_price": 1423.98,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-302",
+    "product_name": "Networking Node X102",
+    "category": "Networking",
+    "list_price": 2471.95,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-303",
+    "product_name": "Storage Node X103",
+    "category": "Storage Systems",
+    "list_price": 2019.02,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-304",
+    "product_name": "Cloud Node X104",
+    "category": "Cloud Hardware",
+    "list_price": 2471.21,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-305",
+    "product_name": "Storage Node X105",
+    "category": "Storage Systems",
+    "list_price": 2660.08,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-306",
+    "product_name": "Industrial Node X106",
+    "category": "Industrial IoT",
+    "list_price": 3459.72,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-307",
+    "product_name": "Cloud Node X107",
+    "category": "Cloud Hardware",
+    "list_price": 2425.74,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-308",
+    "product_name": "Industrial Node X108",
+    "category": "Industrial IoT",
+    "list_price": 127.61,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-309",
+    "product_name": "Networking Node X109",
+    "category": "Networking",
+    "list_price": 677.59,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-310",
+    "product_name": "Networking Node X110",
+    "category": "Networking",
+    "list_price": 2132.05,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-311",
+    "product_name": "Cloud Node X111",
+    "category": "Cloud Hardware",
+    "list_price": 2978.67,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-312",
+    "product_name": "Storage Node X112",
+    "category": "Storage Systems",
+    "list_price": 1398.28,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-313",
+    "product_name": "Storage Node X113",
+    "category": "Storage Systems",
+    "list_price": 1613.2,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-314",
+    "product_name": "Networking Node X114",
+    "category": "Networking",
+    "list_price": 3835.23,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-315",
+    "product_name": "Storage Node X115",
+    "category": "Storage Systems",
+    "list_price": 1519.65,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-316",
+    "product_name": "Storage Node X116",
+    "category": "Storage Systems",
+    "list_price": 2058.83,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-317",
+    "product_name": "Analytics Node X117",
+    "category": "Analytics SaaS",
+    "list_price": 2365.62,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-318",
+    "product_name": "Analytics Node X118",
+    "category": "Analytics SaaS",
+    "list_price": 3250.14,
+    "supplier_tier": "Tier-1"
+  },
+  {
+    "product_id": "PROD-319",
+    "product_name": "Networking Node X119",
+    "category": "Networking",
+    "list_price": 1365.04,
+    "supplier_tier": "Tier-2"
+  },
+  {
+    "product_id": "PROD-320",
+    "product_name": "Storage Node X120",
+    "category": "Storage Systems",
+    "list_price": 3924.79,
+    "supplier_tier": "Tier-2"
+  }
+]
