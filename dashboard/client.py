@@ -150,6 +150,14 @@ class DataNexusClient:
     def run_quality_audit(self) -> dict[str, Any]:
         return self._request("POST", "/api/v1/quality/audit")
 
+    def get_dlq_summary(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/quality/dlq/summary")
+
+    def replay_dlq(self, dataset_name: str = "orders", limit: int = 5000) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/quality/dlq/replay?dataset_name={dataset_name}&limit={limit}"
+        )
+
     def get_lineage_graph(self) -> dict[str, Any]:
         return self._request("GET", "/api/v1/lineage/graph")
 

@@ -8,6 +8,7 @@ from sqlalchemy import desc, select
 from datanexus.db.engine import get_session
 from datanexus.db.models import DataQualityReport, RejectedRecord
 from datanexus.orchestration.pipelines import run_registered_pipeline
+from datanexus.quality.engine import DataQualityEngine
 
 router = APIRouter(prefix="/quality", tags=["quality"])
 
@@ -64,3 +65,13 @@ async def list_rejected_records(limit: int = 100) -> list[dict[str, Any]]:
 @router.post("/audit")
 async def run_quality_audit() -> dict[str, Any]:
     return run_registered_pipeline("lakehouse_quality_audit", trigger_type="manual")
+
+
+@router.get("/dlq/summary")
+async def get_dlq_summary() -> dict[str, Any]:
+    return DataQualityEngine().dlq_summary()
+
+
+@router.post("/dlq/replay")
+async def replay_dlq_records(dataset_name: str = "orders", limit: int = 5000) -> dict[str, Any]:
+    return DataQualityEngine().replay_dlq(dataset_name=dataset_name, limit=limit)

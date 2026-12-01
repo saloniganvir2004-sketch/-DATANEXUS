@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.1] - 2026-12-01
+
+### Fixed & Stabilized
+- Fixed PySpark `toPandas()` non-Arrow timezone crash (`'NoneType' object has no attribute 'total_seconds'`) by enforcing `spark.sql.session.timeZone=UTC`, Arrow execution, and PyArrow Parquet reads for PostgreSQL sync.
+- Normalized ISO-8601 watermark filtering to UTC (`apply_watermark_filter`) and synchronized dataset watermarks across `batch` -> `incremental` runs.
+- Hardened `scripts/start_datanexus.sh` and `scripts/stop_datanexus.sh` with HTTP health checks and `lsof` port listener verification to prevent duplicate FastAPI/Streamlit launches.
+- Added safe DLQ replay (`DataQualityEngine.replay_dlq`, `/api/v1/quality/dlq/summary`, `/api/v1/quality/dlq/replay`) and UI integration on Data Quality Center and Recovery Center.
+- Reconciled dashboard KPIs with exact PostgreSQL aggregates and classified failed runs (`injected_fault`, `historical_superseded`, `unresolved_operational`).
+- Isolated benchmark streaming consumer writes from production `bronze.telemetry_stream` and added `/health` root endpoint alias.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added

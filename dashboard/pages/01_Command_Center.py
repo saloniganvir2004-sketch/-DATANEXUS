@@ -25,17 +25,18 @@ except Exception as exc:
 kpis = overview["kpis"]
 c1, c2, c3, c4, c5 = st.columns(5)
 with c1:
+    ph = health["platform_health"]
     render_kpi_card(
         "Platform Health",
-        f"{health['platform_health']['health_score']}%",
-        health["platform_health"]["health_status"].upper(),
-        accent="#10b981",
+        f"{ph['health_score']}%",
+        f"{ph['health_status'].upper()} | Unresolved: {ph['unresolved_failed_runs']}",
+        accent="#10b981" if ph["unresolved_failed_runs"] == 0 else "#f59e0b",
     )
 with c2:
     render_kpi_card(
         "Active Pipelines",
         str(kpis["active_pipelines"]),
-        f"Total Runs: {kpis['total_pipeline_runs']}",
+        f"Runs: {kpis['total_pipeline_runs']} (Hist Fail: {kpis['historical_failed_runs']})",
         accent="#38bdf8",
     )
 with c3:
@@ -49,7 +50,7 @@ with c4:
     render_kpi_card(
         "Data Quality Score",
         f"{kpis['avg_quality_score']}%",
-        f"Rejected DLQ: {kpis['records_rejected']:,}",
+        f"Unprocessed DLQ: {kpis['unprocessed_dlq_records']:,}",
         accent="#f59e0b",
     )
 with c5:

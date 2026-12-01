@@ -6,7 +6,7 @@ import pandas as pd
 from datanexus.core.config import get_settings
 from datanexus.core.exceptions import IngestionError
 from datanexus.core.security import validate_rest_url
-from datanexus.sources.base import DataSourceConnector, SourceReadResult
+from datanexus.sources.base import DataSourceConnector, SourceReadResult, apply_watermark_filter
 
 
 class RestAPISourceConnector(DataSourceConnector):
@@ -59,12 +59,7 @@ class RestAPISourceConnector(DataSourceConnector):
             raise IngestionError("REST API response did not resolve to a JSON record list.")
 
         df = pd.json_normalize(payload)
-        new_watermark: str | None = None
-        if watermark_column and watermark_column in df.columns:
-            if since_watermark is not None:
-                df = df[df[watermark_column].astype(str) > str(since_watermark)].copy()
-            if not df.empty:
-                new_watermark = str(df[watermark_column].astype(str).max())
+        df, new_watermark = apply_watermark_filter(df, watermark_column, since_watermark)
 
         if limit is not None and limit > 0:
             df = df.head(limit).copy()

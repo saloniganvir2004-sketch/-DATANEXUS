@@ -18,19 +18,38 @@ try:
     health = client.get_health()
     reports = client.list_quality_reports(limit=30)
     rejected = client.list_rejected_records(limit=100)
+    dlq_summary = client.get_dlq_summary()
 except Exception as exc:
     st.error(f"Backend error: {exc}")
     st.stop()
 
-if st.button("Run Lakehouse Quality Audit Now", type="primary"):
-    with st.spinner("Running quality checks across Bronze & Silver..."):
-        try:
-            res = client.run_quality_audit()
-            st.success(f"Audit `{res['run_id']}` completed (quality_score={res['quality_score']}%).")
-            reports = client.list_quality_reports(limit=30)
-            rejected = client.list_rejected_records(limit=100)
-        except Exception as exc:
-            st.error(f"Audit failed: {exc}")
+b1, b2 = st.columns(2)
+with b1:
+    if st.button("Run Lakehouse Quality Audit Now", type="primary"):
+        with st.spinner("Running quality checks across Bronze & Silver..."):
+            try:
+                res = client.run_quality_audit()
+                st.success(f"Audit `{res['run_id']}` completed (quality_score={res['quality_score']}%).")
+                reports = client.list_quality_reports(limit=30)
+                rejected = client.list_rejected_records(limit=100)
+                dlq_summary = client.get_dlq_summary()
+            except Exception as exc:
+                st.error(f"Audit failed: {exc}")
+with b2:
+    if st.button("Run Safe DLQ Replay (orders)"):
+        with st.spinner("Re-validating quarantined DLQ records safely..."):
+            try:
+                rep_res = client.replay_dlq(dataset_name="orders")
+                st.success(
+                    f"Inspected {rep_res['inspected']} DLQ rows -> "
+                    f"Loaded: {rep_res['remediated_and_loaded']}, "
+                    f"Deduped (already in Bronze): {rep_res['already_present_deduped']}, "
+                    f"Remained quarantined (invalid): {rep_res['still_invalid_quarantined']}."
+                )
+                rejected = client.list_rejected_records(limit=100)
+                dlq_summary = client.get_dlq_summary()
+            except Exception as exc:
+                st.error(f"DLQ replay failed: {exc}")
 
 rep_df = pd.DataFrame(reports)
 if not rep_df.empty:
@@ -43,7 +62,12 @@ if not rep_df.empty:
     with c3:
         render_kpi_card("Latest Rejected Rows", f"{latest['rejected_records']:,}", "Isolated to DLQ", "#ef4444")
     with c4:
-        render_kpi_card("Total Quarantine Rows", f"{len(rejected):,}", "Tracked in PostgreSQL", "#f59e0b")
+        render_kpi_card(
+            "Unprocessed DLQ Rows",
+            f"{dlq_summary['unprocessed_count']:,}",
+            f"Reprocessed: {dlq_summary['reprocessed_count']:,}",
+            "#f59e0b",
+        )
 
     col_trend, col_checks = st.columns(2)
     with col_trend:
@@ -73,11 +97,13 @@ if not rep_df.empty:
 else:
     st.info("No data quality reports recorded yet.")
 
-st.subheader("Quarantined DLQ Records")
+st.subheader("DLQ Quarantine Breakdown & Records")
+if dlq_summary["breakdown"]:
+    st.dataframe(pd.DataFrame(dlq_summary["breakdown"]), use_container_width=True, hide_index=True)
 if rejected:
     rej_df = pd.DataFrame(rejected)
     st.dataframe(
-        rej_df[["id", "report_id", "dataset_name", "rule_name", "reason", "raw_payload", "created_at"]],
+        rej_df[["id", "report_id", "dataset_name", "rule_name", "reason", "reprocessed", "raw_payload", "created_at"]],
         use_container_width=True,
         hide_index=True,
     )

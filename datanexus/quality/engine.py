@@ -7,9 +7,11 @@ from typing import Any
 
 import pandas as pd
 
+from sqlalchemy import desc, func, select
+
 from datanexus.core.logging import get_logger
 from datanexus.db.engine import get_session
-from datanexus.db.models import DataQualityReport, RejectedRecord
+from datanexus.db.models import AuditLog, DataQualityReport, RejectedRecord
 from datanexus.quality.rules import QualityRuleSpec
 from datanexus.storage.lakehouse import LakehouseStorage
 
@@ -255,4 +257,222 @@ class DataQualityEngine:
             "checks": checks_summary,
             "passed_df": passed_df,
             "rejected_df": rejected_df,
+        }
+
+    def dlq_summary(self) -> dict[str, Any]:
+        """Summarize quarantined DLQ records grouped by dataset, rule, and reprocessed state."""
+        with get_session() as session:
+            rows = session.execute(
+                select(
+                    RejectedRecord.dataset_name,
+                    RejectedRecord.rule_name,
+                    RejectedRecord.reprocessed,
+                    func.count(RejectedRecord.id).label("count"),
+                )
+                .group_by(
+                    RejectedRecord.dataset_name,
+                    RejectedRecord.rule_name,
+                    RejectedRecord.reprocessed,
+                )
+                .order_by(desc(func.count(RejectedRecord.id)))
+            ).all()
+            total_unprocessed = int(
+                session.scalar(
+                    select(func.count(RejectedRecord.id)).where(
+                        RejectedRecord.reprocessed.is_(False)
+                    )
+                )
+                or 0
+            )
+            total_reprocessed = int(
+                session.scalar(
+                    select(func.count(RejectedRecord.id)).where(
+                        RejectedRecord.reprocessed.is_(True)
+                    )
+                )
+                or 0
+            )
+
+        return {
+            "unprocessed_count": total_unprocessed,
+            "reprocessed_count": total_reprocessed,
+            "total_count": total_unprocessed + total_reprocessed,
+            "breakdown": [
+                {
+                    "dataset_name": r.dataset_name,
+                    "rule_name": r.rule_name,
+                    "reprocessed": bool(r.reprocessed),
+                    "count": int(r.count),
+                }
+                for r in rows
+            ],
+        }
+
+    def replay_dlq(
+        self,
+        *,
+        dataset_name: str = "orders",
+        limit: int = 5000,
+    ) -> dict[str, Any]:
+        """Safely re-validate unprocessed DLQ records and promote only valid, deduplicated rows."""
+        with get_session() as session:
+            rows = session.scalars(
+                select(RejectedRecord)
+                .where(
+                    RejectedRecord.dataset_name == dataset_name,
+                    RejectedRecord.reprocessed.is_(False),
+                )
+                .order_by(RejectedRecord.id)
+                .limit(limit)
+            ).all()
+
+        if not rows:
+            return {
+                "dataset_name": dataset_name,
+                "inspected": 0,
+                "remediated_and_loaded": 0,
+                "already_present_deduped": 0,
+                "still_invalid_quarantined": 0,
+                "status": "no_unprocessed_records",
+            }
+
+        payloads: list[dict[str, Any]] = []
+        row_ids: list[int] = []
+        for r in rows:
+            item = dict(r.raw_payload or {})
+            if isinstance(item.get("status"), str):
+                item["status"] = item["status"].strip().lower()
+            if isinstance(item.get("currency"), str):
+                item["currency"] = item["currency"].strip().upper()
+            item["_dlq_row_id"] = r.id
+            payloads.append(item)
+            row_ids.append(r.id)
+
+        cand_df = pd.DataFrame(payloads)
+        rules = [
+            QualityRuleSpec(
+                name="orders_required_columns",
+                rule_type="required_columns",
+                columns=["order_id", "customer_id", "product_id", "quantity", "unit_price", "status"],
+            ),
+            QualityRuleSpec(name="order_id_not_null", rule_type="not_null", column="order_id"),
+            QualityRuleSpec(name="customer_id_not_null", rule_type="not_null", column="customer_id"),
+            QualityRuleSpec(name="quantity_positive", rule_type="numeric_range", column="quantity", min_value=1, max_value=500),
+            QualityRuleSpec(name="unit_price_non_negative", rule_type="numeric_range", column="unit_price", min_value=0.01, max_value=50000),
+            QualityRuleSpec(
+                name="valid_order_status",
+                rule_type="allowed_values",
+                column="status",
+                allowed_values=["completed", "shipped", "pending", "cancelled"],
+            ),
+            QualityRuleSpec(
+                name="customer_fk_integrity",
+                rule_type="referential_integrity",
+                column="customer_id",
+                reference_layer="bronze",
+                reference_dataset="customers",
+                reference_column="customer_id",
+            ),
+        ]
+
+        # Re-validate without persisting duplicate RejectedRecord entries for already-quarantined rows
+        validation_res = self.validate(
+            cand_df,
+            dataset_name=dataset_name,
+            layer="dlq_replay",
+            rules=rules,
+            persist_report=False,
+        )
+        passed_df = validation_res["passed_df"]
+        rejected_df = validation_res["rejected_df"]
+
+        passed_dlq_ids = (
+            set(int(x) for x in passed_df["_dlq_row_id"].tolist())
+            if not passed_df.empty and "_dlq_row_id" in passed_df.columns
+            else set()
+        )
+        still_invalid_count = int(len(rejected_df))
+
+        remediated_loaded = 0
+        already_present_deduped = 0
+        if not passed_df.empty:
+            clean_candidates = passed_df.drop(columns=["_dlq_row_id"], errors="ignore").copy()
+            if "order_id" in clean_candidates.columns:
+                clean_candidates = clean_candidates.drop_duplicates(subset=["order_id"], keep="last")
+
+            try:
+                existing_bronze = self.storage.read_dataset("bronze", dataset_name)
+                existing_ids = (
+                    set(existing_bronze["order_id"].astype(str))
+                    if "order_id" in existing_bronze.columns
+                    else set()
+                )
+            except Exception:
+                existing_bronze = pd.DataFrame()
+                existing_ids = set()
+
+            if "order_id" in clean_candidates.columns and existing_ids:
+                new_rows = clean_candidates[
+                    ~clean_candidates["order_id"].astype(str).isin(existing_ids)
+                ].copy()
+            else:
+                new_rows = clean_candidates
+
+            remediated_loaded = int(len(new_rows))
+            already_present_deduped = max(0, len(passed_dlq_ids) - remediated_loaded)
+
+            if remediated_loaded > 0:
+                if not existing_bronze.empty:
+                    for col in existing_bronze.columns:
+                        if col not in new_rows.columns:
+                            new_rows[col] = None
+                    for col in new_rows.columns:
+                        if col not in existing_bronze.columns:
+                            existing_bronze[col] = None
+                    combined = pd.concat([existing_bronze, new_rows], ignore_index=True)
+                else:
+                    combined = new_rows
+                self.storage.write_dataset(
+                    combined,
+                    layer="bronze",
+                    dataset_name=dataset_name,
+                    storage_format="parquet",
+                    sync_postgres=True,
+                    mode="overwrite",
+                )
+
+            with get_session() as session:
+                session.query(RejectedRecord).filter(
+                    RejectedRecord.id.in_(list(passed_dlq_ids))
+                ).update({"reprocessed": True}, synchronize_session=False)
+                session.add(
+                    AuditLog(
+                        actor="quality_engine",
+                        action="replay_dlq",
+                        resource=f"bronze.{dataset_name}",
+                        status="success",
+                        details={
+                            "inspected": len(rows),
+                            "remediated_and_loaded": remediated_loaded,
+                            "already_present_deduped": already_present_deduped,
+                            "still_invalid_quarantined": still_invalid_count,
+                        },
+                    )
+                )
+
+        logger.info(
+            "dlq_replay_complete",
+            dataset=dataset_name,
+            inspected=len(rows),
+            remediated_loaded=remediated_loaded,
+            already_present_deduped=already_present_deduped,
+            still_invalid=still_invalid_count,
+        )
+        return {
+            "dataset_name": dataset_name,
+            "inspected": len(rows),
+            "remediated_and_loaded": remediated_loaded,
+            "already_present_deduped": already_present_deduped,
+            "still_invalid_quarantined": still_invalid_count,
+            "status": "completed",
         }

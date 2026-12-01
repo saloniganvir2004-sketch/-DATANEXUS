@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 
 from datanexus.core.exceptions import RecoveryError, ResourceNotFoundError
 from datanexus.core.logging import get_logger
@@ -23,8 +23,33 @@ logger = get_logger("recovery.engine")
 class RecoveryEngine:
     """Provides deterministic checkpoint restart, batch isolation, and health diagnostics."""
 
+    def _latest_success_by_pipeline(self, session: Any) -> dict[str, datetime]:
+        rows = session.scalars(
+            select(PipelineRun)
+            .where(PipelineRun.status.in_(["success", "recovered"]))
+            .order_by(desc(PipelineRun.started_at))
+        ).all()
+        latest: dict[str, datetime] = {}
+        for r in rows:
+            if r.pipeline_name not in latest and r.started_at is not None:
+                latest[r.pipeline_name] = r.started_at
+        return latest
+
+    @staticmethod
+    def _classify_failure(
+        run: PipelineRun, latest_success: dict[str, datetime]
+    ) -> str:
+        err = run.error_message or ""
+        if run.trigger_type == "fault_injection" or "Injected fault" in err:
+            return "injected_fault"
+        last_ok = latest_success.get(run.pipeline_name)
+        if last_ok is not None and run.started_at is not None and last_ok > run.started_at:
+            return "historical_superseded"
+        return "unresolved_operational"
+
     def get_failed_runs(self, limit: int = 25) -> list[dict[str, Any]]:
         with get_session() as session:
+            latest_success = self._latest_success_by_pipeline(session)
             runs = session.scalars(
                 select(PipelineRun)
                 .where(PipelineRun.status.in_(["failed", "partial"]))
@@ -39,11 +64,15 @@ class RecoveryEngine:
                     .order_by(TaskExecution.id)
                 ).all()
                 failed_tasks = [t.task_name for t in tasks if t.status == "failed"]
-                succeeded_tasks = [t.task_name for t in tasks if t.status == "success"]
+                succeeded_tasks = [
+                    t.task_name for t in tasks if t.status in {"success", "skipped_checkpoint"}
+                ]
                 result.append(
                     {
                         "run_id": r.run_id,
                         "pipeline_name": r.pipeline_name,
+                        "trigger_type": r.trigger_type,
+                        "failure_category": self._classify_failure(r, latest_success),
                         "status": r.status,
                         "started_at": r.started_at.isoformat() if r.started_at else None,
                         "error_message": r.error_message,
@@ -94,43 +123,89 @@ class RecoveryEngine:
             ]
 
     def assess_platform_health(self) -> dict[str, Any]:
-        """Compute deterministic platform health from recent pipeline execution history."""
+        """Compute deterministic platform health from all pipeline runs and DLQ state."""
         with get_session() as session:
-            recent_runs = session.scalars(
-                select(PipelineRun).order_by(desc(PipelineRun.started_at)).limit(30)
+            all_runs = session.scalars(
+                select(PipelineRun).order_by(desc(PipelineRun.started_at))
             ).all()
-            dlq_count = len(
-                session.scalars(
-                    select(RejectedRecord.id).where(RejectedRecord.reprocessed.is_(False))
-                ).all()
+            latest_success = self._latest_success_by_pipeline(session)
+            dlq_unprocessed = int(
+                session.scalar(
+                    select(func.count(RejectedRecord.id)).where(
+                        RejectedRecord.reprocessed.is_(False)
+                    )
+                )
+                or 0
             )
-            checkpoints_count = len(session.scalars(select(CheckpointState.checkpoint_key)).all())
+            dlq_reprocessed = int(
+                session.scalar(
+                    select(func.count(RejectedRecord.id)).where(
+                        RejectedRecord.reprocessed.is_(True)
+                    )
+                )
+                or 0
+            )
+            checkpoints_count = int(
+                session.scalar(select(func.count(CheckpointState.checkpoint_key))) or 0
+            )
 
-        total = len(recent_runs)
+        total = len(all_runs)
         if total == 0:
             return {
                 "health_status": "idle",
                 "health_score": 100.0,
-                "total_recent_runs": 0,
+                "historical_run_success_pct": 100.0,
+                "total_runs": 0,
                 "failed_runs": 0,
+                "unresolved_failed_runs": 0,
+                "historical_failed_runs": 0,
                 "recovered_runs": 0,
-                "unprocessed_dlq_records": dlq_count,
+                "unprocessed_dlq_records": dlq_unprocessed,
+                "reprocessed_dlq_records": dlq_reprocessed,
                 "active_checkpoints": checkpoints_count,
             }
 
-        failed = sum(1 for r in recent_runs if r.status == "failed")
-        recovered = sum(1 for r in recent_runs if r.status == "recovered")
-        succeeded = sum(1 for r in recent_runs if r.status in {"success", "recovered"})
-        success_rate = (succeeded / total) * 100.0
-        status = "healthy" if failed == 0 else ("degraded" if success_rate >= 70.0 else "critical")
+        failed_runs_list = [r for r in all_runs if r.status in {"failed", "partial"}]
+        unresolved_failed = sum(
+            1
+            for r in failed_runs_list
+            if self._classify_failure(r, latest_success) == "unresolved_operational"
+        )
+        historical_failed = len(failed_runs_list) - unresolved_failed
+        recovered = sum(1 for r in all_runs if r.status == "recovered")
+        succeeded = sum(1 for r in all_runs if r.status in {"success", "recovered"})
+        historical_rate = round((succeeded / total) * 100.0, 2)
+
+        latest_by_pipeline: dict[str, PipelineRun] = {}
+        for r in all_runs:
+            if r.pipeline_name not in latest_by_pipeline:
+                latest_by_pipeline[r.pipeline_name] = r
+        pipelines_healthy = sum(
+            1 for r in latest_by_pipeline.values() if r.status in {"success", "recovered"}
+        )
+        latest_pipeline_pct = (
+            round((pipelines_healthy / len(latest_by_pipeline)) * 100.0, 2)
+            if latest_by_pipeline
+            else 100.0
+        )
+
+        status = (
+            "healthy"
+            if unresolved_failed == 0
+            else ("degraded" if latest_pipeline_pct >= 50.0 else "critical")
+        )
 
         return {
             "health_status": status,
-            "health_score": round(success_rate, 2),
-            "total_recent_runs": total,
-            "failed_runs": failed,
+            "health_score": latest_pipeline_pct,
+            "historical_run_success_pct": historical_rate,
+            "total_runs": total,
+            "failed_runs": len(failed_runs_list),
+            "unresolved_failed_runs": unresolved_failed,
+            "historical_failed_runs": historical_failed,
             "recovered_runs": recovered,
-            "unprocessed_dlq_records": dlq_count,
+            "unprocessed_dlq_records": dlq_unprocessed,
+            "reprocessed_dlq_records": dlq_reprocessed,
             "active_checkpoints": checkpoints_count,
         }
 
@@ -152,7 +227,9 @@ class RecoveryEngine:
                 .order_by(TaskExecution.id)
             ).all()
             failed_task_names = [t.task_name for t in tasks if t.status == "failed"]
-            succeeded_task_names = {t.task_name for t in tasks if t.status == "success"}
+            succeeded_task_names = {
+                t.task_name for t in tasks if t.status in {"success", "skipped_checkpoint"}
+            }
             dlq_isolated = len(
                 session.scalars(
                     select(RejectedRecord.id).where(RejectedRecord.run_id == run_id)

@@ -43,6 +43,18 @@ class SparkETLProcessor:
         try:
             df = spark.read.parquet(str(bronze_dir))
             input_count = df.count()
+            if input_count == 0:
+                return {
+                    "asset_id": f"silver.{silver_dataset}",
+                    "layer": "silver",
+                    "dataset_name": silver_dataset,
+                    "engine": "pyspark",
+                    "spark_version": spark.version,
+                    "input_rows": 0,
+                    "output_rows": 0,
+                    "duration_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                    "throughput_rps": 0.0,
+                }
 
             cleaned = (
                 df.withColumn("order_id", F.trim(F.col("order_id").cast("string")))
@@ -274,11 +286,14 @@ class SparkETLProcessor:
                     )
 
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            total_mart_rows = int(len(cust_pdf)) + int(len(cat_pdf))
             return {
                 "engine": "pyspark",
                 "duration_ms": elapsed_ms,
                 "customer_mart_rows": int(len(cust_pdf)),
                 "category_mart_rows": int(len(cat_pdf)),
+                "output_rows": total_mart_rows,
+                "records_out": total_mart_rows,
                 "enriched_input_rows": int(enriched.count()),
             }
         except Exception as exc:

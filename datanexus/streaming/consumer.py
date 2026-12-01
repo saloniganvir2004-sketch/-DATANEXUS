@@ -42,6 +42,7 @@ class StreamConsumer:
         dlq_topic: str | None = None,
         consumer_group: str = "datanexus_stream_cg",
         max_events: int = 1000,
+        persist_lakehouse: bool = True,
     ) -> dict[str, Any]:
         target_topic = topic or self.settings.kafka_topic_events
         target_dlq = dlq_topic or self.settings.kafka_topic_dlq
@@ -109,7 +110,7 @@ class StreamConsumer:
         if dlq_records:
             self.broker.publish(target_dlq, dlq_records)
 
-        if valid_records:
+        if valid_records and persist_lakehouse:
             valid_df = pd.DataFrame(valid_records)
             self.storage.write_dataset(
                 valid_df,

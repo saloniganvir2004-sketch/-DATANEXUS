@@ -5,7 +5,7 @@ from typing import Any
 
 import psutil
 from fastapi import APIRouter
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 
 from datanexus import __platform_edition__, __version__
 from datanexus.core.config import get_settings
@@ -16,6 +16,7 @@ from datanexus.db.models import (
     LakehouseAsset,
     PipelineDefinition,
     PipelineRun,
+    RejectedRecord,
 )
 from datanexus.recovery.engine import RecoveryEngine
 from datanexus.storage.minio_adapter import MinIOAdapter
@@ -80,29 +81,38 @@ async def get_health() -> dict[str, Any]:
 
 @router.get("/observability/overview")
 async def get_observability_overview() -> dict[str, Any]:
+    recovery_health = RecoveryEngine().assess_platform_health()
     with get_session() as session:
-        runs = session.scalars(
-            select(PipelineRun).order_by(desc(PipelineRun.started_at)).limit(50)
+        all_runs = session.scalars(
+            select(PipelineRun).order_by(desc(PipelineRun.started_at))
         ).all()
         pipelines = session.scalars(select(PipelineDefinition)).all()
         assets = session.scalars(select(LakehouseAsset)).all()
         dq_reports = session.scalars(
-            select(DataQualityReport).order_by(desc(DataQualityReport.created_at)).limit(25)
+            select(DataQualityReport).order_by(desc(DataQualityReport.created_at)).limit(50)
         ).all()
         audits = session.scalars(
             select(AuditLog).order_by(desc(AuditLog.created_at)).limit(20)
         ).all()
+        unprocessed_dlq = int(
+            session.scalar(
+                select(func.count(RejectedRecord.id)).where(
+                    RejectedRecord.reprocessed.is_(False)
+                )
+            )
+            or 0
+        )
 
-    total_runs = len(runs)
-    succeeded = sum(1 for r in runs if r.status in {"success", "recovered"})
-    failed = sum(1 for r in runs if r.status == "failed")
-    total_records_out = sum(r.records_out for r in runs)
-    total_rejected = sum(r.records_rejected for r in runs)
-    durations = [r.duration_ms for r in runs if r.duration_ms is not None and r.duration_ms > 0]
+    total_runs = len(all_runs)
+    succeeded = sum(1 for r in all_runs if r.status in {"success", "recovered"})
+    failed = sum(1 for r in all_runs if r.status in {"failed", "partial"})
+    total_records_out = sum(r.records_out for r in all_runs)
+    total_rejected_across_runs = sum(r.records_rejected for r in all_runs)
+    durations = [r.duration_ms for r in all_runs if r.duration_ms is not None and r.duration_ms > 0]
     avg_duration_ms = round(sum(durations) / len(durations), 2) if durations else 0.0
     throughputs = [
         r.records_out / (r.duration_ms / 1000.0)
-        for r in runs
+        for r in all_runs
         if r.duration_ms and r.duration_ms > 0 and r.records_out > 0
     ]
     avg_throughput_rps = round(sum(throughputs) / len(throughputs), 2) if throughputs else 0.0
@@ -113,14 +123,20 @@ async def get_observability_overview() -> dict[str, Any]:
         "kpis": {
             "total_pipeline_runs": total_runs,
             "success_rate_pct": round((succeeded / total_runs) * 100.0, 2) if total_runs else 100.0,
+            "latest_pipeline_health_pct": recovery_health["health_score"],
             "failed_runs": failed,
+            "unresolved_failed_runs": recovery_health["unresolved_failed_runs"],
+            "historical_failed_runs": recovery_health["historical_failed_runs"],
             "active_pipelines": sum(1 for p in pipelines if p.is_active),
             "records_processed": total_records_out,
-            "records_rejected": total_rejected,
+            "records_rejected": unprocessed_dlq,
+            "total_rejected_across_runs": total_rejected_across_runs,
+            "unprocessed_dlq_records": unprocessed_dlq,
             "avg_quality_score": avg_dq_score,
             "avg_duration_ms": avg_duration_ms,
             "avg_throughput_rps": avg_throughput_rps,
             "lakehouse_assets_count": len(assets),
+            "lakehouse_total_rows": sum(a.row_count for a in assets),
             "lakehouse_total_bytes": sum(a.size_bytes for a in assets),
         },
         "recent_runs": [
@@ -137,7 +153,7 @@ async def get_observability_overview() -> dict[str, Any]:
                 "quality_score": r.quality_score,
                 "error_message": r.error_message,
             }
-            for r in runs[:20]
+            for r in all_runs[:20]
         ],
         "recent_audits": [
             {

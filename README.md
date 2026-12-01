@@ -230,7 +230,8 @@ Full details are documented in [EXPERIMENTS.md](file:///Users/saloniganvir/.gemi
 
 Automated suite executed via `pytest tests/ -v`:
 
-- **16 / 16 tests passed** (`10.44s`), covering security validation, schema evolution, incremental deduplication, Data Quality + GE compatibility, PySpark Silver/Gold + partition pruning, local streaming + DLQ, DAG cycle detection + checkpoint recovery, and FastAPI end-to-end integration.
+- **18 / 18 tests passed** (`14.87s`), covering security validation, schema evolution, UTC watermark synchronization and incremental deduplication, Data Quality + GE compatibility + safe DLQ replay, PySpark Silver/Gold + partition pruning, local streaming + DLQ, DAG cycle detection + checkpoint recovery, and FastAPI end-to-end integration.
+- All 10 Streamlit dashboard pages plus `dashboard/app.py` rendered cleanly against the live FastAPI backend via `streamlit.testing.v1.AppTest`.
 
 ---
 

@@ -57,6 +57,16 @@ class IngestionEngine:
                 ckpt = session.get(CheckpointState, checkpoint_key)
                 if ckpt and ckpt.watermark_value:
                     since_watermark = ckpt.watermark_value
+                else:
+                    dataset_ckpts = session.scalars(
+                        select(CheckpointState).where(
+                            CheckpointState.component == "ingestion",
+                            CheckpointState.dataset_name == safe_dataset,
+                        )
+                    ).all()
+                    wms = [c.watermark_value for c in dataset_ckpts if c.watermark_value]
+                    if wms:
+                        since_watermark = max(wms)
 
         read_result = connector.read(
             watermark_column=watermark_column,
@@ -182,7 +192,17 @@ class IngestionEngine:
                     status="success",
                 )
             )
-            if mode == "incremental" and effective_wm is not None:
+            if effective_wm is not None:
+                if mode == "batch":
+                    existing_ckpts = session.scalars(
+                        select(CheckpointState).where(
+                            CheckpointState.component == "ingestion",
+                            CheckpointState.dataset_name == safe_dataset,
+                        )
+                    ).all()
+                    for c in existing_ckpts:
+                        c.watermark_value = effective_wm
+                        c.last_batch_id = batch_id
                 ckpt = session.get(CheckpointState, checkpoint_key)
                 if ckpt is None:
                     ckpt = CheckpointState(
@@ -191,7 +211,7 @@ class IngestionEngine:
                         dataset_name=safe_dataset,
                         watermark_value=effective_wm,
                         last_batch_id=batch_id,
-                        state_json={"source_type": read_result.source_type},
+                        state_json={"source_type": read_result.source_type, "mode": mode},
                     )
                     session.add(ckpt)
                 else:

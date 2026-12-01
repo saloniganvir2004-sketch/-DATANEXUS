@@ -26,6 +26,7 @@ from datanexus.processing.spark_session import get_spark_session
 from datanexus.quality.engine import DataQualityEngine
 from datanexus.quality.rules import QualityRuleSpec
 from datanexus.recovery.engine import RecoveryEngine
+from datanexus.storage.lakehouse import LakehouseStorage
 from datanexus.streaming.broker import LocalEventBroker
 from datanexus.streaming.consumer import StreamConsumer
 from datanexus.streaming.producer import StreamProducer
@@ -304,10 +305,16 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
 
         # 5. Streaming Processing Performance (2,000 events)
         bench_broker = LocalEventBroker(base_dir=tmp_path / "stream_bench")
+        bench_storage = LakehouseStorage(root_path=tmp_path / "lakehouse_bench")
         producer = StreamProducer(broker=bench_broker)
-        consumer = StreamConsumer(broker=bench_broker)
+        consumer = StreamConsumer(broker=bench_broker, storage=bench_storage)
         prod_res = producer.produce_batch(count=2_000, topic="bench.stream.events", inject_corrupt_ratio=0.05, seed=77)
-        cons_res = consumer.consume_microbatch(topic="bench.stream.events", dlq_topic="bench.stream.dlq", max_events=5_000)
+        cons_res = consumer.consume_microbatch(
+            topic="bench.stream.events",
+            dlq_topic="bench.stream.dlq",
+            max_events=5_000,
+            persist_lakehouse=False,
+        )
         records.append(
             _save_benchmark_record(
                 experiment_name="streaming_produce_2k",

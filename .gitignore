@@ -66,3 +66,44 @@ htmlcov/
 .DS_Store
 .AppleDouble
 .LSOverride
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+logs/
+*.log
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Temporary files
+*.tmp
+*.swp
+
+# Generated Spark files
+spark-warehouse/
+metastore_db/
+derby.log/
+
+# Generated Python coverage
+.coverage
+htmlcov/
+

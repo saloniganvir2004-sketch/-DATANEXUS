@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from datanexus.core.exceptions import IngestionError
-from datanexus.sources.base import DataSourceConnector, SourceReadResult
+from datanexus.sources.base import DataSourceConnector, SourceReadResult, apply_watermark_filter
 
 
 class CSVSourceConnector(DataSourceConnector):
@@ -34,13 +34,7 @@ class CSVSourceConnector(DataSourceConnector):
                 f"Failed to parse CSV '{self.file_path.name}': {exc}"
             ) from exc
 
-        new_watermark: str | None = None
-        if watermark_column and watermark_column in df.columns:
-            col_as_str = df[watermark_column].astype(str)
-            if since_watermark is not None:
-                df = df[col_as_str > str(since_watermark)].copy()
-            if not df.empty:
-                new_watermark = str(df[watermark_column].astype(str).max())
+        df, new_watermark = apply_watermark_filter(df, watermark_column, since_watermark)
 
         if limit is not None and limit > 0:
             df = df.head(limit).copy()

@@ -25,11 +25,14 @@ Core metadata tables:
 - `dn_benchmark_results`
 - `dn_audit_logs`
 
-## 3. Idempotency & Deduplication Mechanics
+## 3. Idempotency, Watermarks, DLQ Replay & Deduplication Mechanics
 
-1. **Ingestion Deduplication**: Incoming DataFrames compute `_dn_record_hash = sha256(key_columns)` and drop duplicates both within the incoming batch and against existing Bronze Parquet hashes during incremental runs.
-2. **Silver PySpark Deduplication**: Uses `Window.partitionBy("order_id").orderBy(F.col("order_ts").desc_nulls_last())` with `row_number() == 1`. Full Silver/Gold overwrites clear the target dataset directory prior to Parquet write so stale partitions from prior runs do not accumulate.
-3. **Checkpoint Recovery**: `RecoveryEngine.recover_failed_run(run_id)` inspects `dn_task_executions`, collects tasks with `status == "success"`, and passes `skip_tasks` to `DAGRunner.execute()`, marking skipped upstream tasks as `skipped_checkpoint`.
+1. **UTC Watermark Filtering & Batch Sync**: `apply_watermark_filter()` in `datanexus/sources/base.py` normalizes ISO-8601 timestamps to UTC (`pd.to_datetime(..., utc=True)`) to avoid lexicographical `Z` vs `+00:00` ordering bugs. Full `batch` overwrites synchronize dataset ingestion checkpoints in `dn_checkpoint_states` so subsequent `incremental` runs consume newer deltas cleanly.
+2. **Ingestion Deduplication**: Incoming DataFrames compute `_dn_record_hash = sha256(key_columns)` and drop duplicates both within the incoming batch and against existing Bronze Parquet hashes during incremental runs.
+3. **Silver PySpark Deduplication**: Uses `Window.partitionBy("order_id").orderBy(F.col("order_ts").desc_nulls_last())` with `row_number() == 1`, `spark.sql.session.timeZone=UTC`, and PyArrow-backed Parquet reads for PostgreSQL sync. Full Silver/Gold overwrites clear the target dataset directory prior to Parquet write so stale partitions from prior runs do not accumulate.
+4. **Safe DLQ Replay**: `DataQualityEngine.replay_dlq()` re-evaluates unprocessed `dn_rejected_records` using deterministic whitespace/casing normalization only (never altering invalid quantities or missing foreign keys), deduplicates valid records against Bronze, marks only validated/deduplicated rows `reprocessed=True`, and keeps genuinely invalid records quarantined.
+5. **Checkpoint Recovery & Failure Classification**: `RecoveryEngine.recover_failed_run(run_id)` inspects `dn_task_executions`, skips tasks with `status in {"success", "skipped_checkpoint"}`, and resumes from the failed node. `RecoveryEngine` classifies failed runs as `injected_fault`, `historical_superseded`, or `unresolved_operational`.
+6. **Idempotent Service Launcher**: `scripts/start_datanexus.sh` verifies live HTTP health and `lsof` port listeners before launching `uvicorn` or `streamlit`, preventing duplicate processes and stale PID files.
 
 ## 4. Built-in Pipelines
 

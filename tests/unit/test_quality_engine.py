@@ -44,3 +44,94 @@ def test_great_expectations_suite_roundtrip() -> None:
     assert len(parsed) == 2
     assert parsed[0].rule_type == "not_null"
     assert parsed[1].min_value == 0
+
+
+def test_dlq_safe_replay_promotes_only_valid_and_keeps_corrupt() -> None:
+    from datanexus.storage.lakehouse import LakehouseStorage
+
+    storage = LakehouseStorage()
+    storage.write_dataset(
+        pd.DataFrame([{"customer_id": "C1", "customer_name": "Acme"}]),
+        layer="bronze",
+        dataset_name="customers",
+    )
+    storage.write_dataset(
+        pd.DataFrame(
+            [
+                {
+                    "order_id": "O_BASE",
+                    "customer_id": "C1",
+                    "product_id": "P1",
+                    "quantity": 1,
+                    "unit_price": 10.0,
+                    "currency": "USD",
+                    "status": "completed",
+                }
+            ]
+        ),
+        layer="bronze",
+        dataset_name="orders",
+    )
+
+    dq = DataQualityEngine(storage)
+    quarantine_df = pd.DataFrame(
+        [
+            # Whitespace-only issue -> safe to normalize & promote
+            {
+                "order_id": "O_FIXABLE",
+                "customer_id": "C1",
+                "product_id": "P1",
+                "quantity": 2,
+                "unit_price": 25.0,
+                "currency": "usd",
+                "status": " completed ",
+            },
+            # Negative quantity -> must stay quarantined
+            {
+                "order_id": "O_BAD_QTY",
+                "customer_id": "C1",
+                "product_id": "P1",
+                "quantity": -4,
+                "unit_price": 25.0,
+                "currency": "usd",
+                "status": "completed",
+            },
+            # Invalid foreign key -> must stay quarantined
+            {
+                "order_id": "O_BAD_FK",
+                "customer_id": "C_MISSING",
+                "product_id": "P1",
+                "quantity": 1,
+                "unit_price": 25.0,
+                "currency": "usd",
+                "status": "completed",
+            },
+        ]
+    )
+    dq.validate(
+        quarantine_df,
+        dataset_name="orders",
+        layer="bronze",
+        rules=[
+            QualityRuleSpec(name="qty_pos", rule_type="numeric_range", column="quantity", min_value=1, max_value=500),
+            QualityRuleSpec(name="enum_st", rule_type="allowed_values", column="status", allowed_values=["completed"]),
+            QualityRuleSpec(
+                name="fk_cust",
+                rule_type="referential_integrity",
+                column="customer_id",
+                reference_layer="bronze",
+                reference_dataset="customers",
+                reference_column="customer_id",
+            ),
+        ],
+    )
+    replay_res = dq.replay_dlq(dataset_name="orders")
+    assert replay_res["inspected"] == 3
+    assert replay_res["remediated_and_loaded"] == 1
+    assert replay_res["still_invalid_quarantined"] == 2
+
+    bronze_orders = storage.read_dataset("bronze", "orders")
+    assert "O_FIXABLE" in set(bronze_orders["order_id"])
+    assert "O_BAD_QTY" not in set(bronze_orders["order_id"])
+    assert "O_BAD_FK" not in set(bronze_orders["order_id"])
+

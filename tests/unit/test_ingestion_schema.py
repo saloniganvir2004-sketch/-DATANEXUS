@@ -50,7 +50,7 @@ def test_incremental_ingestion_and_deduplication(tmp_path: Path) -> None:
     assert res1["records_read"] == 3
     assert res1["records_ingested"] == 2
     assert res1["duplicates_skipped"] == 1
-    assert res1["watermark_value"] == "2026-11-01T11:00:00Z"
+    assert res1["watermark_value"] == "2026-11-01T11:00:00+00:00"
 
     # Incremental JSON delta with an older duplicate + 1 new record + schema evolution
     json_file = tmp_path / "orders_p2.json"
@@ -90,3 +90,47 @@ def test_breaking_schema_rejected_when_disallowed(tmp_path: Path) -> None:
             mode="batch",
             allow_schema_evolution=False,
         )
+
+
+def test_batch_resets_incremental_watermark_and_utc_ordering(tmp_path: Path) -> None:
+    inc_file = tmp_path / "orders_inc.json"
+    inc_file.write_text(
+        json.dumps([{"order_id": "O9", "updated_at": "2026-11-27T02:00:00Z"}]),
+        encoding="utf-8",
+    )
+    batch_file = tmp_path / "orders_batch.csv"
+    pd.DataFrame([{"order_id": "O1", "updated_at": "2026-11-24T12:00:00+00:00"}]).to_csv(
+        batch_file, index=False
+    )
+
+    engine = IngestionEngine()
+    # First run sets incremental watermark to 2026-11-27
+    r_inc1 = engine.ingest(
+        JSONSourceConnector(inc_file),
+        dataset_name="wm_orders",
+        mode="incremental",
+        watermark_column="updated_at",
+        dedup_keys=["order_id"],
+    )
+    assert r_inc1["records_ingested"] == 1
+
+    # Full batch refresh resets watermark back to batch snapshot max (2026-11-24)
+    r_batch = engine.ingest(
+        CSVSourceConnector(batch_file),
+        dataset_name="wm_orders",
+        mode="batch",
+        watermark_column="updated_at",
+        dedup_keys=["order_id"],
+    )
+    assert r_batch["records_ingested"] == 1
+
+    # Subsequent incremental run picks up 2026-11-27 again despite Z vs +00:00 formatting
+    r_inc2 = engine.ingest(
+        JSONSourceConnector(inc_file),
+        dataset_name="wm_orders",
+        mode="incremental",
+        watermark_column="updated_at",
+        dedup_keys=["order_id"],
+    )
+    assert r_inc2["records_ingested"] == 1
+

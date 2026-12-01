@@ -23,13 +23,28 @@ except Exception as exc:
 rh = rec_data["health"]
 c1, c2, c3, c4 = st.columns(4)
 with c1:
-    render_kpi_card("Health Status", rh["health_status"].upper(), f"Score: {rh['health_score']}%", "#10b981")
+    render_kpi_card(
+        "Health Status",
+        rh["health_status"].upper(),
+        f"Latest Pipelines: {rh['health_score']}%",
+        "#10b981" if rh["unresolved_failed_runs"] == 0 else "#f59e0b",
+    )
 with c2:
-    render_kpi_card("Pending Failed Runs", str(len(rec_data["failed_runs"])), f"Recovered: {rh['recovered_runs']}", "#ef4444")
+    render_kpi_card(
+        "Unresolved Failures",
+        str(rh["unresolved_failed_runs"]),
+        f"Historical: {rh['historical_failed_runs']} | Recovered: {rh['recovered_runs']}",
+        "#ef4444" if rh["unresolved_failed_runs"] > 0 else "#10b981",
+    )
 with c3:
     render_kpi_card("Active Checkpoints", str(rh["active_checkpoints"]), "Persisted in PostgreSQL", "#38bdf8")
 with c4:
-    render_kpi_card("Quarantined DLQ", str(rh["unprocessed_dlq_records"]), "Isolated bad records", "#f59e0b")
+    render_kpi_card(
+        "Quarantined DLQ",
+        f"{rh['unprocessed_dlq_records']:,}",
+        f"Reprocessed: {rh['reprocessed_dlq_records']:,}",
+        "#f59e0b",
+    )
 
 st.subheader("Failed Pipeline Runs & Checkpoint Recovery")
 failed_runs = rec_data["failed_runs"]
@@ -47,7 +62,20 @@ if failed_runs:
             except Exception as exc:
                 st.error(f"Recovery failed: {exc}")
 else:
-    st.success("No unresolved failed runs! You can simulate a failure via fault injection in 02. Pipeline Control.")
+    st.success("No failed runs recorded! You can simulate a failure via fault injection in 02. Pipeline Control.")
+
+if rh["unprocessed_dlq_records"] > 0:
+    if st.button("Replay Validated DLQ Records (orders)"):
+        with st.spinner("Safely re-validating and replaying DLQ..."):
+            try:
+                dlq_res = client.replay_dlq(dataset_name="orders")
+                st.success(
+                    f"Inspected {dlq_res['inspected']} -> Loaded: {dlq_res['remediated_and_loaded']}, "
+                    f"Deduped: {dlq_res['already_present_deduped']}, "
+                    f"Still Invalid: {dlq_res['still_invalid_quarantined']}."
+                )
+            except Exception as exc:
+                st.error(f"DLQ replay error: {exc}")
 
 st.markdown("---")
 tab_ckpt, tab_logs = st.tabs(["Checkpoint States", "Recovery Audit Logs"])

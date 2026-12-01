@@ -95,6 +95,10 @@ def create_app() -> FastAPI:
             "docs_url": "/docs",
         }
 
+    @app.get("/health", tags=["root"])
+    async def root_health() -> dict[str, object]:
+        return await health.get_health()
+
     prefix = "/api/v1"
     app.include_router(health.router, prefix=prefix)
     app.include_router(pipelines.router, prefix=prefix)
