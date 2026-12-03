@@ -27,7 +27,9 @@ class BackfillRequest(BaseModel):
 @router.get("")
 async def list_pipelines() -> list[dict[str, Any]]:
     with get_session() as session:
-        rows = session.scalars(select(PipelineDefinition).order_by(PipelineDefinition.name)).all()
+        rows = session.scalars(
+            select(PipelineDefinition).order_by(PipelineDefinition.name)
+        ).all()
         return [
             {
                 "name": p.name,
@@ -44,7 +46,9 @@ async def list_pipelines() -> list[dict[str, Any]]:
 
 
 @router.post("/{pipeline_name}/run")
-async def trigger_pipeline(pipeline_name: str, req: RunPipelineRequest) -> dict[str, Any]:
+async def trigger_pipeline(
+    pipeline_name: str, req: RunPipelineRequest
+) -> dict[str, Any]:
     return run_registered_pipeline(
         pipeline_name,
         trigger_type=req.trigger_type,
@@ -63,14 +67,20 @@ async def backfill_pipeline(pipeline_name: str, req: BackfillRequest) -> dict[st
             params={"backfill_partition": part},
         )
         runs.append(res)
-    return {"pipeline_name": pipeline_name, "partitions": req.partitions[:5], "runs": runs}
+    return {
+        "pipeline_name": pipeline_name,
+        "partitions": req.partitions[:5],
+        "runs": runs,
+    }
 
 
 @router.get("/runs")
 async def list_runs(limit: int = 40) -> list[dict[str, Any]]:
     with get_session() as session:
         rows = session.scalars(
-            select(PipelineRun).order_by(desc(PipelineRun.started_at)).limit(min(limit, 200))
+            select(PipelineRun)
+            .order_by(desc(PipelineRun.started_at))
+            .limit(min(limit, 200))
         ).all()
         return [
             {
@@ -98,7 +108,9 @@ async def get_run_details(run_id: str) -> dict[str, Any]:
         if run is None:
             raise ResourceNotFoundError(f"Pipeline run '{run_id}' not found.")
         tasks = session.scalars(
-            select(TaskExecution).where(TaskExecution.run_id == run_id).order_by(TaskExecution.id)
+            select(TaskExecution)
+            .where(TaskExecution.run_id == run_id)
+            .order_by(TaskExecution.id)
         ).all()
         return {
             "run_id": run.run_id,

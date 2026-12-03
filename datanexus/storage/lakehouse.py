@@ -1,6 +1,6 @@
 """Lakehouse storage manager supporting Bronze, Silver, and Gold layers."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -32,7 +32,9 @@ def _dir_size_bytes(path: Path) -> int:
 class LakehouseStorage:
     """Manages Bronze, Silver, Gold, and DLQ storage in Parquet/JSON/CSV and PostgreSQL."""
 
-    def __init__(self, root_path: Path | None = None, engine: Engine | None = None) -> None:
+    def __init__(
+        self, root_path: Path | None = None, engine: Engine | None = None
+    ) -> None:
         settings = get_settings()
         self.root_path = (root_path or settings.lakehouse_path).resolve()
         self.engine = engine or get_engine()
@@ -98,10 +100,21 @@ class LakehouseStorage:
 
             if sync_postgres and layer != "dlq":
                 if_exists = "append" if mode == "append" else "replace"
-                df.to_sql(pg_table, self.engine, if_exists=if_exists, index=False, method="multi", chunksize=1000)
+                df.to_sql(
+                    pg_table,
+                    self.engine,
+                    if_exists=if_exists,
+                    index=False,
+                    method="multi",
+                    chunksize=1000,
+                )
 
             partitions = self.list_partitions(layer, safe_name)
-            total_rows = int(len(self.read_dataset(layer, safe_name))) if mode == "append" else int(len(df))
+            total_rows = (
+                len(self.read_dataset(layer, safe_name))
+                if mode == "append"
+                else len(df)
+            )
             size_bytes = _dir_size_bytes(target_dir)
             schema_json = {col: str(dtype) for col, dtype in df.dtypes.items()}
 
@@ -153,7 +166,9 @@ class LakehouseStorage:
         safe_name = validate_identifier(dataset_name, label="dataset_name")
         target_dir = self.dataset_dir(layer, safe_name)
         if not target_dir.exists():
-            raise ResourceNotFoundError(f"Lakehouse dataset '{layer}.{safe_name}' not found.")
+            raise ResourceNotFoundError(
+                f"Lakehouse dataset '{layer}.{safe_name}' not found."
+            )
 
         parquet_files = list(target_dir.rglob("*.parquet"))
         if parquet_files:
@@ -163,7 +178,9 @@ class LakehouseStorage:
         elif (target_dir / f"{safe_name}.csv").exists():
             df = pd.read_csv(target_dir / f"{safe_name}.csv")
         else:
-            raise ResourceNotFoundError(f"No readable data files found for '{layer}.{safe_name}'.")
+            raise ResourceNotFoundError(
+                f"No readable data files found for '{layer}.{safe_name}'."
+            )
 
         return df.head(limit) if limit is not None else df
 
@@ -221,7 +238,9 @@ class LakehouseStorage:
     def list_assets(self, layer: str | None = None) -> list[dict[str, Any]]:
         """List registered lakehouse assets from PostgreSQL metadata."""
         with get_session() as session:
-            stmt = select(LakehouseAsset).order_by(LakehouseAsset.layer, LakehouseAsset.dataset_name)
+            stmt = select(LakehouseAsset).order_by(
+                LakehouseAsset.layer, LakehouseAsset.dataset_name
+            )
             if layer:
                 stmt = stmt.where(LakehouseAsset.layer == layer)
             rows = session.scalars(stmt).all()
@@ -238,7 +257,9 @@ class LakehouseStorage:
                     "partition_columns": r.partition_columns,
                     "partitions_count": r.partitions_count,
                     "schema_json": r.schema_json,
-                    "freshness_at": r.freshness_at.isoformat() if r.freshness_at else None,
+                    "freshness_at": r.freshness_at.isoformat()
+                    if r.freshness_at
+                    else None,
                     "updated_at": r.updated_at.isoformat() if r.updated_at else None,
                 }
                 for r in rows
@@ -259,7 +280,7 @@ class LakehouseStorage:
         schema_json: dict[str, str],
     ) -> None:
         asset_id = f"{layer}.{dataset_name}"
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         with get_session() as session:
             existing = session.get(LakehouseAsset, asset_id)
             if existing is None:

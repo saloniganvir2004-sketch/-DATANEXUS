@@ -1,11 +1,18 @@
 """01. Command Center — overall platform health, throughput, quality, and active pipelines."""
 
+import httpx
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from dashboard.client import DataNexusClient
-from dashboard.theme import inject_theme, render_hero, render_kpi_card, render_sidebar_footer, style_plotly
+from dashboard.theme import (
+    inject_theme,
+    render_hero,
+    render_kpi_card,
+    render_sidebar_footer,
+    style_plotly,
+)
 
 inject_theme("01. Command Center")
 render_hero(
@@ -18,7 +25,7 @@ try:
     health = client.get_health()
     overview = client.get_overview()
     pipelines = client.list_pipelines()
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError, ValueError) as exc:
     st.error(f"Backend connection error: {exc}")
     st.stop()
 
@@ -82,7 +89,9 @@ with col1:
         fig.update_layout(xaxis_tickangle=-35)
         st.plotly_chart(style_plotly(fig), use_container_width=True)
     else:
-        st.info("No pipeline runs recorded yet. Trigger a pipeline in 02. Pipeline Control.")
+        st.info(
+            "No pipeline runs recorded yet. Trigger a pipeline in 02. Pipeline Control."
+        )
 
 with col2:
     st.subheader("Pipeline Run Status Distribution")
@@ -108,7 +117,9 @@ with col2:
 st.subheader("Registered Pipelines")
 if pipelines:
     st.dataframe(
-        pd.DataFrame(pipelines)[["name", "display_name", "version_tag", "schedule_cron", "is_active"]],
+        pd.DataFrame(pipelines)[
+            ["name", "display_name", "version_tag", "schedule_cron", "is_active"]
+        ],
         use_container_width=True,
         hide_index=True,
     )

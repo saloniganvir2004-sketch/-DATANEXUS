@@ -22,14 +22,13 @@ class StreamSourceConnector(DataSourceConnector):
         since_watermark: str | None = None,
         limit: int | None = None,
     ) -> SourceReadResult:
-        since_offset = int(since_watermark) if since_watermark and since_watermark.isdigit() else 0
+        since_offset = (
+            int(since_watermark) if since_watermark and since_watermark.isdigit() else 0
+        )
         messages = self.broker.read_from_offset(
             self.topic, offset=since_offset, max_events=limit or 1000
         )
-        rows = [
-            {**msg["payload"], "_stream_offset": msg["offset"]}
-            for msg in messages
-        ]
+        rows = [{**msg["payload"], "_stream_offset": msg["offset"]} for msg in messages]
         df = pd.DataFrame(rows)
         next_offset = str(messages[-1]["offset"] + 1) if messages else str(since_offset)
         return SourceReadResult(

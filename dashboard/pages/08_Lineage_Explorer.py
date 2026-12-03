@@ -1,11 +1,17 @@
 """08. Lineage Explorer — end-to-end Source -> Bronze -> Silver -> Gold dependency graph."""
 
+import httpx
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from dashboard.client import DataNexusClient
-from dashboard.theme import inject_theme, render_hero, render_sidebar_footer, style_plotly
+from dashboard.theme import (
+    inject_theme,
+    render_hero,
+    render_sidebar_footer,
+    style_plotly,
+)
 
 inject_theme("08. Lineage Explorer")
 render_hero(
@@ -17,7 +23,7 @@ client = DataNexusClient()
 try:
     health = client.get_health()
     graph = client.get_lineage_graph()
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError) as exc:
     st.error(f"Backend error: {exc}")
     st.stop()
 
@@ -25,7 +31,9 @@ nodes = graph.get("nodes", [])
 edges = graph.get("edges", [])
 
 if not edges:
-    st.info("No lineage edges recorded yet. Run a pipeline to populate lineage telemetry.")
+    st.info(
+        "No lineage edges recorded yet. Run a pipeline to populate lineage telemetry."
+    )
     render_sidebar_footer(health)
     st.stop()
 
@@ -42,19 +50,35 @@ node_colors = [layer_colors.get(n["layer"], "#94a3b8") for n in nodes]
 fig = go.Figure(
     data=[
         go.Sankey(
-            node=dict(
-                pad=18,
-                thickness=20,
-                line=dict(color="#1e293b", width=1),
-                label=node_ids,
-                color=node_colors,
-            ),
-            link=dict(
-                source=[node_index[e["source"]] for e in edges if e["source"] in node_index and e["target"] in node_index],
-                target=[node_index[e["target"]] for e in edges if e["source"] in node_index and e["target"] in node_index],
-                value=[1 for e in edges if e["source"] in node_index and e["target"] in node_index],
-                label=[e["transformation_name"] for e in edges if e["source"] in node_index and e["target"] in node_index],
-            ),
+            node={
+                "pad": 18,
+                "thickness": 20,
+                "line": {"color": "#1e293b", "width": 1},
+                "label": node_ids,
+                "color": node_colors,
+            },
+            link={
+                "source": [
+                    node_index[e["source"]]
+                    for e in edges
+                    if e["source"] in node_index and e["target"] in node_index
+                ],
+                "target": [
+                    node_index[e["target"]]
+                    for e in edges
+                    if e["source"] in node_index and e["target"] in node_index
+                ],
+                "value": [
+                    1
+                    for e in edges
+                    if e["source"] in node_index and e["target"] in node_index
+                ],
+                "label": [
+                    e["transformation_name"]
+                    for e in edges
+                    if e["source"] in node_index and e["target"] in node_index
+                ],
+            },
         )
     ]
 )
@@ -68,12 +92,21 @@ with col_imp:
     if chosen_asset:
         impact = client.get_asset_impact(chosen_asset)
         st.write("**Upstream Sources:**", impact["upstream"] or ["None (Root Source)"])
-        st.write("**Downstream Dependents:**", impact["downstream"] or ["None (Leaf Mart)"])
+        st.write(
+            "**Downstream Dependents:**", impact["downstream"] or ["None (Leaf Mart)"]
+        )
 
 with col_tbl:
     st.subheader("Transformation Edge Registry")
     edf = pd.DataFrame(edges)[
-        ["source", "source_layer", "target", "target_layer", "transformation_name", "transformation_type"]
+        [
+            "source",
+            "source_layer",
+            "target",
+            "target_layer",
+            "transformation_name",
+            "transformation_type",
+        ]
     ]
     st.dataframe(edf, use_container_width=True, hide_index=True)
 

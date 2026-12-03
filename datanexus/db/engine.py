@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from datanexus.core.config import get_settings
@@ -49,7 +50,6 @@ def init_db_engine(database_url: str | None = None) -> Engine:
 
 def get_engine() -> Engine:
     """Return active SQLAlchemy engine, initializing lazily if needed."""
-    global _ENGINE
     if _ENGINE is None:
         return init_db_engine()
     return _ENGINE
@@ -57,7 +57,6 @@ def get_engine() -> Engine:
 
 def get_session_factory() -> sessionmaker[Session]:
     """Return active session factory."""
-    global _SESSION_FACTORY
     if _SESSION_FACTORY is None:
         init_db_engine()
     assert _SESSION_FACTORY is not None
@@ -72,7 +71,7 @@ def get_session() -> Generator[Session, None, None]:
     try:
         yield session
         session.commit()
-    except Exception:
+    except BaseException:
         session.rollback()
         raise
     finally:
@@ -86,5 +85,5 @@ def check_db_health() -> dict[str, str | bool]:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"connected": True, "dialect": engine.dialect.name}
-    except Exception as exc:
+    except SQLAlchemyError as exc:
         return {"connected": False, "dialect": "unknown", "error": str(exc)}

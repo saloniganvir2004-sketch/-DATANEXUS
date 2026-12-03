@@ -12,8 +12,18 @@ def test_pyspark_silver_gold_and_partition_pruning() -> None:
     storage.write_dataset(
         pd.DataFrame(
             [
-                {"customer_id": "C1", "customer_name": "Acme JP", "region": "apac-jp", "segment": "Enterprise"},
-                {"customer_id": "C2", "customer_name": "Nova SG", "region": "apac-sg", "segment": "Growth"},
+                {
+                    "customer_id": "C1",
+                    "customer_name": "Acme JP",
+                    "region": "apac-jp",
+                    "segment": "Enterprise",
+                },
+                {
+                    "customer_id": "C2",
+                    "customer_name": "Nova SG",
+                    "region": "apac-sg",
+                    "segment": "Growth",
+                },
             ]
         ),
         layer="bronze",
@@ -22,8 +32,16 @@ def test_pyspark_silver_gold_and_partition_pruning() -> None:
     storage.write_dataset(
         pd.DataFrame(
             [
-                {"product_id": "P1", "product_name": "Node X1", "category": "Cloud Hardware"},
-                {"product_id": "P2", "product_name": "Sensor S2", "category": "Industrial IoT"},
+                {
+                    "product_id": "P1",
+                    "product_name": "Node X1",
+                    "category": "Cloud Hardware",
+                },
+                {
+                    "product_id": "P2",
+                    "product_name": "Sensor S2",
+                    "category": "Industrial IoT",
+                },
             ]
         ),
         layer="bronze",
@@ -32,9 +50,36 @@ def test_pyspark_silver_gold_and_partition_pruning() -> None:
     storage.write_dataset(
         pd.DataFrame(
             [
-                {"order_id": "O1", "customer_id": "C1", "product_id": "P1", "quantity": 2, "unit_price": 100.0, "currency": "usd", "status": " completed ", "order_timestamp": "2026-11-10T10:00:00Z"},
-                {"order_id": "O1", "customer_id": "C1", "product_id": "P1", "quantity": 2, "unit_price": 100.0, "currency": "usd", "status": " completed ", "order_timestamp": "2026-11-10T10:00:00Z"},
-                {"order_id": "O2", "customer_id": "C2", "product_id": "P2", "quantity": 3, "unit_price": 50.0, "currency": "usd", "status": "shipped", "order_timestamp": "2026-11-11T12:00:00Z"},
+                {
+                    "order_id": "O1",
+                    "customer_id": "C1",
+                    "product_id": "P1",
+                    "quantity": 2,
+                    "unit_price": 100.0,
+                    "currency": "usd",
+                    "status": " completed ",
+                    "order_timestamp": "2026-11-10T10:00:00Z",
+                },
+                {
+                    "order_id": "O1",
+                    "customer_id": "C1",
+                    "product_id": "P1",
+                    "quantity": 2,
+                    "unit_price": 100.0,
+                    "currency": "usd",
+                    "status": " completed ",
+                    "order_timestamp": "2026-11-10T10:00:00Z",
+                },
+                {
+                    "order_id": "O2",
+                    "customer_id": "C2",
+                    "product_id": "P2",
+                    "quantity": 3,
+                    "unit_price": 50.0,
+                    "currency": "usd",
+                    "status": "shipped",
+                    "order_timestamp": "2026-11-11T12:00:00Z",
+                },
             ]
         ),
         layer="bronze",
@@ -54,6 +99,8 @@ def test_pyspark_silver_gold_and_partition_pruning() -> None:
     sql_res = sql_engine.run_sql_aggregation_comparison()
     assert sql_res["rows_scanned"] == 2
 
-    pruning_res = sql_engine.run_partition_pruning_experiment(target_partition_value="2026-11-10")
+    pruning_res = sql_engine.run_partition_pruning_experiment(
+        target_partition_value="2026-11-10"
+    )
     assert pruning_res["matched_rows"] == 1
     assert pruning_res["files_pruned"] == 1

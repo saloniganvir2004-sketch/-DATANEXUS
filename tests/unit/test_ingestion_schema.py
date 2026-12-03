@@ -57,8 +57,18 @@ def test_incremental_ingestion_and_deduplication(tmp_path: Path) -> None:
     json_file.write_text(
         json.dumps(
             [
-                {"order_id": "O2", "amount": 75.0, "updated_at": "2026-11-01T11:00:00Z", "channel": "api"},
-                {"order_id": "O3", "amount": 90.0, "updated_at": "2026-11-01T12:00:00Z", "channel": "api"},
+                {
+                    "order_id": "O2",
+                    "amount": 75.0,
+                    "updated_at": "2026-11-01T11:00:00Z",
+                    "channel": "api",
+                },
+                {
+                    "order_id": "O3",
+                    "amount": 90.0,
+                    "updated_at": "2026-11-01T12:00:00Z",
+                    "channel": "api",
+                },
             ]
         ),
         encoding="utf-8",
@@ -99,9 +109,9 @@ def test_batch_resets_incremental_watermark_and_utc_ordering(tmp_path: Path) -> 
         encoding="utf-8",
     )
     batch_file = tmp_path / "orders_batch.csv"
-    pd.DataFrame([{"order_id": "O1", "updated_at": "2026-11-24T12:00:00+00:00"}]).to_csv(
-        batch_file, index=False
-    )
+    pd.DataFrame(
+        [{"order_id": "O1", "updated_at": "2026-11-24T12:00:00+00:00"}]
+    ).to_csv(batch_file, index=False)
 
     engine = IngestionEngine()
     # First run sets incremental watermark to 2026-11-27
@@ -133,4 +143,3 @@ def test_batch_resets_incremental_watermark_and_utc_ordering(tmp_path: Path) -> 
         dedup_keys=["order_id"],
     )
     assert r_inc2["records_ingested"] == 1
-

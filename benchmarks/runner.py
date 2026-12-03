@@ -5,7 +5,7 @@ import os
 import platform
 import tempfile
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -40,15 +40,24 @@ def _process_memory_mb() -> float:
 
 def _generate_synthetic_orders(n_rows: int, seed: int = 123) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    base_date = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    base_date = datetime(2026, 11, 1, tzinfo=UTC)
     day_offsets = rng.integers(0, 14, size=n_rows)
-    dates = [(base_date + timedelta(days=int(d))).strftime("%Y-%m-%d") for d in day_offsets]
+    dates = [
+        (base_date + timedelta(days=int(d))).strftime("%Y-%m-%d") for d in day_offsets
+    ]
     return pd.DataFrame(
         {
             "order_id": [f"BENCH-{i}" for i in range(n_rows)],
-            "customer_id": [f"CUST-{1000 + int(x)}" for x in rng.integers(1, 501, size=n_rows)],
-            "region": rng.choice(["apac-jp", "apac-sg", "us-east", "eu-central"], size=n_rows),
-            "category": rng.choice(["Cloud Hardware", "Industrial IoT", "Analytics SaaS", "Networking"], size=n_rows),
+            "customer_id": [
+                f"CUST-{1000 + int(x)}" for x in rng.integers(1, 501, size=n_rows)
+            ],
+            "region": rng.choice(
+                ["apac-jp", "apac-sg", "us-east", "eu-central"], size=n_rows
+            ),
+            "category": rng.choice(
+                ["Cloud Hardware", "Industrial IoT", "Analytics SaaS", "Networking"],
+                size=n_rows,
+            ),
             "status": rng.choice(["completed", "shipped", "pending"], size=n_rows),
             "quantity": rng.integers(1, 10, size=n_rows),
             "unit_price": np.round(rng.uniform(20.0, 1500.0, size=n_rows), 2),
@@ -161,7 +170,10 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
             _ = (
                 sdf.withColumn("total_amount", F.col("quantity") * F.col("unit_price"))
                 .groupBy("region", "category")
-                .agg(F.count("order_id").alias("orders"), F.sum("total_amount").alias("revenue"))
+                .agg(
+                    F.count("order_id").alias("orders"),
+                    F.sum("total_amount").alias("revenue"),
+                )
                 .collect()
             )
             dur = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -184,7 +196,9 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
         part_dir = tmp_path / "orders_partitioned"
         unpart_file = tmp_path / "orders_unpartitioned.parquet"
         table = pa.Table.from_pandas(part_df, preserve_index=False)
-        pq.write_to_dataset(table, root_path=str(part_dir), partition_cols=["order_date"])
+        pq.write_to_dataset(
+            table, root_path=str(part_dir), partition_cols=["order_date"]
+        )
         pq.write_table(table, unpart_file)
         target_date = "2026-11-07"
 
@@ -230,7 +244,9 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
                 metrics_json={
                     "partitioned": True,
                     "target_date": target_date,
-                    "speedup_vs_unpartitioned": round(unpart_ms / max(part_ms, 0.001), 2),
+                    "speedup_vs_unpartitioned": round(
+                        unpart_ms / max(part_ms, 0.001), 2
+                    ),
                 },
             )
         )
@@ -239,11 +255,17 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
         full_df = _generate_synthetic_orders(10_000, seed=7)
         inc_df = full_df.tail(1_000).copy()
         t0 = time.perf_counter()
-        pq.write_table(pa.Table.from_pandas(full_df, preserve_index=False), tmp_path / "full_load.parquet")
+        pq.write_table(
+            pa.Table.from_pandas(full_df, preserve_index=False),
+            tmp_path / "full_load.parquet",
+        )
         full_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         t0 = time.perf_counter()
-        pq.write_table(pa.Table.from_pandas(inc_df, preserve_index=False), tmp_path / "inc_load.parquet")
+        pq.write_table(
+            pa.Table.from_pandas(inc_df, preserve_index=False),
+            tmp_path / "inc_load.parquet",
+        )
         inc_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         records.append(
@@ -267,17 +289,37 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
                 duration_ms=inc_ms,
                 throughput_rps=round(1_000 / max(inc_ms / 1000.0, 0.001), 2),
                 memory_mb=_process_memory_mb(),
-                metrics_json={"mode": "incremental", "latency_reduction_pct": round((1 - inc_ms / max(full_ms, 0.001)) * 100.0, 2)},
+                metrics_json={
+                    "mode": "incremental",
+                    "latency_reduction_pct": round(
+                        (1 - inc_ms / max(full_ms, 0.001)) * 100.0, 2
+                    ),
+                },
             )
         )
 
         # 4. Data Quality Validation Performance (5k & 50k)
         dq = DataQualityEngine()
         dq_rules = [
-            QualityRuleSpec(name="order_id_nn", rule_type="not_null", column="order_id"),
-            QualityRuleSpec(name="order_id_uniq", rule_type="unique", column="order_id"),
-            QualityRuleSpec(name="qty_range", rule_type="numeric_range", column="quantity", min_value=1, max_value=100),
-            QualityRuleSpec(name="status_enum", rule_type="allowed_values", column="status", allowed_values=["completed", "shipped", "pending"]),
+            QualityRuleSpec(
+                name="order_id_nn", rule_type="not_null", column="order_id"
+            ),
+            QualityRuleSpec(
+                name="order_id_uniq", rule_type="unique", column="order_id"
+            ),
+            QualityRuleSpec(
+                name="qty_range",
+                rule_type="numeric_range",
+                column="quantity",
+                min_value=1,
+                max_value=100,
+            ),
+            QualityRuleSpec(
+                name="status_enum",
+                rule_type="allowed_values",
+                column="status",
+                allowed_values=["completed", "shipped", "pending"],
+            ),
         ]
         for dq_label, dq_n in [("5k", 5_000), ("50k", 50_000)]:
             dq_df = _generate_synthetic_orders(dq_n, seed=55)
@@ -299,7 +341,10 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
                     duration_ms=dq_ms,
                     throughput_rps=round(dq_n / max(dq_ms / 1000.0, 0.001), 2),
                     memory_mb=_process_memory_mb(),
-                    metrics_json={"quality_score": dq_res["quality_score"], "rules_evaluated": len(dq_rules)},
+                    metrics_json={
+                        "quality_score": dq_res["quality_score"],
+                        "rules_evaluated": len(dq_rules),
+                    },
                 )
             )
 
@@ -308,7 +353,9 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
         bench_storage = LakehouseStorage(root_path=tmp_path / "lakehouse_bench")
         producer = StreamProducer(broker=bench_broker)
         consumer = StreamConsumer(broker=bench_broker, storage=bench_storage)
-        prod_res = producer.produce_batch(count=2_000, topic="bench.stream.events", inject_corrupt_ratio=0.05, seed=77)
+        prod_res = producer.produce_batch(
+            count=2_000, topic="bench.stream.events", inject_corrupt_ratio=0.05, seed=77
+        )
         cons_res = consumer.consume_microbatch(
             topic="bench.stream.events",
             dlq_topic="bench.stream.dlq",
@@ -336,12 +383,17 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
                 duration_ms=cons_res["duration_ms"],
                 throughput_rps=cons_res["throughput_eps"],
                 memory_mb=_process_memory_mb(),
-                metrics_json={"events_valid": cons_res["events_valid"], "events_dlq": cons_res["events_dlq"]},
+                metrics_json={
+                    "events_valid": cons_res["events_valid"],
+                    "events_dlq": cons_res["events_dlq"],
+                },
             )
         )
 
     # 6. Fault Injection & Checkpoint Recovery Experiment
-    full_run = run_registered_pipeline("ecommerce_lakehouse_etl", trigger_type="benchmark")
+    full_run = run_registered_pipeline(
+        "ecommerce_lakehouse_etl", trigger_type="benchmark"
+    )
     failed_run = run_registered_pipeline(
         "ecommerce_lakehouse_etl",
         trigger_type="fault_injection",
@@ -358,9 +410,15 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
             engine="dag_runner_pyspark",
             dataset_size=full_run["records_out"],
             duration_ms=full_run["duration_ms"],
-            throughput_rps=round(full_run["records_out"] / max(full_run["duration_ms"] / 1000.0, 0.001), 2),
+            throughput_rps=round(
+                full_run["records_out"] / max(full_run["duration_ms"] / 1000.0, 0.001),
+                2,
+            ),
             memory_mb=_process_memory_mb(),
-            metrics_json={"tasks_executed": len(full_run["tasks"]), "status": full_run["status"]},
+            metrics_json={
+                "tasks_executed": len(full_run["tasks"]),
+                "status": full_run["status"],
+            },
         )
     )
     records.append(
@@ -370,19 +428,23 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
             engine="recovery_engine",
             dataset_size=full_run["records_out"],
             duration_ms=rec_ms,
-            throughput_rps=round(full_run["records_out"] / max(rec_ms / 1000.0, 0.001), 2),
+            throughput_rps=round(
+                full_run["records_out"] / max(rec_ms / 1000.0, 0.001), 2
+            ),
             memory_mb=_process_memory_mb(),
             metrics_json={
                 "failed_task": rec_res["failed_task"],
                 "skipped_upstream_tasks": rec_res["skipped_upstream_tasks"],
                 "recovery_status": rec_res["status"],
-                "time_saved_pct": round((1 - rec_ms / max(full_run["duration_ms"], 0.001)) * 100.0, 2),
+                "time_saved_pct": round(
+                    (1 - rec_ms / max(full_run["duration_ms"], 0.001)) * 100.0, 2
+                ),
             },
         )
     )
 
     summary = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "environment": {
             "platform": platform.platform(),
             "machine": platform.machine(),
@@ -395,7 +457,9 @@ def run_all_benchmarks(*, include_large: bool = True) -> dict[str, Any]:
     }
     out_file = settings.benchmark_results_path / "latest_benchmarks.json"
     out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    logger.info("benchmarks_completed", total_records=len(records), output_file=str(out_file))
+    logger.info(
+        "benchmarks_completed", total_records=len(records), output_file=str(out_file)
+    )
     return summary
 
 

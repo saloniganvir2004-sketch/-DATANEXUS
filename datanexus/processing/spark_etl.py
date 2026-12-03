@@ -2,7 +2,6 @@
 
 import shutil
 import time
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -61,15 +60,22 @@ class SparkETLProcessor:
                 .withColumn("customer_id", F.trim(F.col("customer_id").cast("string")))
                 .withColumn("product_id", F.trim(F.col("product_id").cast("string")))
                 .withColumn("status", F.lower(F.trim(F.col("status").cast("string"))))
-                .withColumn("currency", F.upper(F.trim(F.coalesce(F.col("currency"), F.lit("USD")))))
+                .withColumn(
+                    "currency",
+                    F.upper(F.trim(F.coalesce(F.col("currency"), F.lit("USD")))),
+                )
                 .withColumn("quantity", F.col("quantity").cast("int"))
-                .withColumn("unit_price", F.round(F.col("unit_price").cast("double"), 2))
+                .withColumn(
+                    "unit_price", F.round(F.col("unit_price").cast("double"), 2)
+                )
                 .withColumn(
                     "total_amount",
                     F.round(F.col("quantity") * F.col("unit_price"), 2),
                 )
                 .withColumn("order_ts", F.to_timestamp(F.col("order_timestamp")))
-                .withColumn("order_date", F.date_format(F.col("order_ts"), "yyyy-MM-dd"))
+                .withColumn(
+                    "order_date", F.date_format(F.col("order_ts"), "yyyy-MM-dd")
+                )
                 .filter(
                     F.col("order_id").isNotNull()
                     & F.col("customer_id").isNotNull()
@@ -78,7 +84,9 @@ class SparkETLProcessor:
                 )
             )
 
-            dedup_window = Window.partitionBy("order_id").orderBy(F.col("order_ts").desc_nulls_last())
+            dedup_window = Window.partitionBy("order_id").orderBy(
+                F.col("order_ts").desc_nulls_last()
+            )
             deduped: DataFrame = (
                 cleaned.withColumn("_rn", F.row_number().over(dedup_window))
                 .filter(F.col("_rn") == 1)
@@ -96,7 +104,7 @@ class SparkETLProcessor:
             writer.parquet(str(silver_dir))
 
             pdf = pd.read_parquet(silver_dir)
-            output_count = int(len(pdf))
+            output_count = len(pdf)
             pdf.to_sql(
                 f"silver_{silver_dataset}",
                 get_engine(),
@@ -106,7 +114,9 @@ class SparkETLProcessor:
                 chunksize=1000,
             )
 
-            schema_map = {f.name: str(f.dataType.simpleString()) for f in deduped.schema.fields}
+            schema_map = {
+                f.name: str(f.dataType.simpleString()) for f in deduped.schema.fields
+            }
             meta = self.storage.register_external_write(
                 layer="silver",
                 dataset_name=silver_dataset,
@@ -147,12 +157,16 @@ class SparkETLProcessor:
                 "input_rows": int(input_count),
                 "output_rows": output_count,
                 "duration_ms": elapsed_ms,
-                "throughput_rps": round(output_count / max(elapsed_ms / 1000.0, 0.001), 2),
+                "throughput_rps": round(
+                    output_count / max(elapsed_ms / 1000.0, 0.001), 2
+                ),
             }
         except Exception as exc:
             if isinstance(exc, ProcessingError):
                 raise
-            raise ProcessingError(f"PySpark Silver transformation failed: {exc}") from exc
+            raise ProcessingError(
+                f"PySpark Silver transformation failed: {exc}"
+            ) from exc
 
     def build_gold_analytics(
         self,
@@ -172,7 +186,11 @@ class SparkETLProcessor:
         customers_dir = self.storage.dataset_dir("bronze", customers_bronze)
         products_dir = self.storage.dataset_dir("bronze", products_bronze)
 
-        if not orders_dir.exists() or not customers_dir.exists() or not products_dir.exists():
+        if (
+            not orders_dir.exists()
+            or not customers_dir.exists()
+            or not products_dir.exists()
+        ):
             raise ProcessingError(
                 "Required Silver orders or Bronze customers/products datasets are missing."
             )
@@ -191,11 +209,15 @@ class SparkETLProcessor:
                 .join(customers_df, on="customer_id", how="left")
                 .join(products_df, on="product_id", how="left")
                 .withColumn("region", F.coalesce(F.col("region"), F.lit("unknown")))
-                .withColumn("category", F.coalesce(F.col("category"), F.lit("uncategorized")))
+                .withColumn(
+                    "category", F.coalesce(F.col("category"), F.lit("uncategorized"))
+                )
             )
 
             # Gold Mart 1: Customer Revenue Mart with regional rank window function
-            cust_agg = enriched.groupBy("customer_id", "customer_name", "region", "segment").agg(
+            cust_agg = enriched.groupBy(
+                "customer_id", "customer_name", "region", "segment"
+            ).agg(
                 F.count("order_id").alias("total_orders"),
                 F.sum("quantity").alias("total_units"),
                 F.round(F.sum("total_amount"), 2).alias("total_revenue"),
@@ -203,13 +225,19 @@ class SparkETLProcessor:
                 F.min("order_date").alias("first_order_date"),
                 F.max("order_date").alias("last_order_date"),
             )
-            rank_win = Window.partitionBy("region").orderBy(F.col("total_revenue").desc())
-            cust_mart = cust_agg.withColumn("regional_revenue_rank", F.dense_rank().over(rank_win))
+            rank_win = Window.partitionBy("region").orderBy(
+                F.col("total_revenue").desc()
+            )
+            cust_mart = cust_agg.withColumn(
+                "regional_revenue_rank", F.dense_rank().over(rank_win)
+            )
 
             gold_cust_dir = self.storage.dataset_dir("gold", gold_customer_dataset)
             shutil.rmtree(gold_cust_dir, ignore_errors=True)
             gold_cust_dir.mkdir(parents=True, exist_ok=True)
-            cust_mart.write.mode("overwrite").partitionBy("region").parquet(str(gold_cust_dir))
+            cust_mart.write.mode("overwrite").partitionBy("region").parquet(
+                str(gold_cust_dir)
+            )
 
             cust_pdf = pd.read_parquet(gold_cust_dir)
             cust_pdf.to_sql(
@@ -226,9 +254,12 @@ class SparkETLProcessor:
                 storage_format="parquet",
                 storage_path=gold_cust_dir,
                 pg_table_name=f"gold_{gold_customer_dataset}",
-                row_count=int(len(cust_pdf)),
+                row_count=len(cust_pdf),
                 partition_columns=["region"],
-                schema_json={f.name: str(f.dataType.simpleString()) for f in cust_mart.schema.fields},
+                schema_json={
+                    f.name: str(f.dataType.simpleString())
+                    for f in cust_mart.schema.fields
+                },
             )
 
             # Gold Mart 2: Category Performance Mart
@@ -263,9 +294,12 @@ class SparkETLProcessor:
                 storage_format="parquet",
                 storage_path=gold_cat_dir,
                 pg_table_name=f"gold_{gold_category_dataset}",
-                row_count=int(len(cat_pdf)),
+                row_count=len(cat_pdf),
                 partition_columns=[],
-                schema_json={f.name: str(f.dataType.simpleString()) for f in cat_mart.schema.fields},
+                schema_json={
+                    f.name: str(f.dataType.simpleString())
+                    for f in cat_mart.schema.fields
+                },
             )
 
             for src_layer, src_name in [
@@ -282,16 +316,19 @@ class SparkETLProcessor:
                         target_layer="gold",
                         transformation_name="spark_join_aggregate_mart",
                         transformation_type="pyspark",
-                        column_mapping={"total_amount": "total_revenue", "region": "region"},
+                        column_mapping={
+                            "total_amount": "total_revenue",
+                            "region": "region",
+                        },
                     )
 
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-            total_mart_rows = int(len(cust_pdf)) + int(len(cat_pdf))
+            total_mart_rows = len(cust_pdf) + len(cat_pdf)
             return {
                 "engine": "pyspark",
                 "duration_ms": elapsed_ms,
-                "customer_mart_rows": int(len(cust_pdf)),
-                "category_mart_rows": int(len(cat_pdf)),
+                "customer_mart_rows": len(cust_pdf),
+                "category_mart_rows": len(cat_pdf),
                 "output_rows": total_mart_rows,
                 "records_out": total_mart_rows,
                 "enriched_input_rows": int(enriched.count()),

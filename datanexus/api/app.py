@@ -35,7 +35,9 @@ async def lifespan(_app: FastAPI):
     settings.ensure_directories()
     run_migrations()
     sync_pipeline_definitions()
-    logger.info("datanexus_api_started", version=__version__, env=settings.datanexus_env)
+    logger.info(
+        "datanexus_api_started", version=__version__, env=settings.datanexus_env
+    )
     yield
     logger.info("datanexus_api_stopping")
 
@@ -60,7 +62,9 @@ def create_app() -> FastAPI:
     )
 
     @app.exception_handler(DataNexusError)
-    async def datanexus_error_handler(_request: Request, exc: DataNexusError) -> JSONResponse:
+    async def datanexus_error_handler(
+        _request: Request, exc: DataNexusError
+    ) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
             content={
@@ -73,7 +77,9 @@ def create_app() -> FastAPI:
         )
 
     @app.exception_handler(Exception)
-    async def unhandled_error_handler(_request: Request, exc: Exception) -> JSONResponse:
+    async def unhandled_error_handler(
+        _request: Request, exc: Exception
+    ) -> JSONResponse:
         logger.error("unhandled_api_error", error=str(exc))
         return JSONResponse(
             status_code=500,

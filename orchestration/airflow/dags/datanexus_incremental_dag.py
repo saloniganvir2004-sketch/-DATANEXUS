@@ -24,7 +24,11 @@ def _run_incremental_sync() -> None:
 if DAG is not None:
     with DAG(
         dag_id="datanexus_incremental_orders_sync",
-        default_args={"owner": "datanexus-platform", "retries": 2, "retry_delay": timedelta(minutes=1)},
+        default_args={
+            "owner": "datanexus-platform",
+            "retries": 2,
+            "retry_delay": timedelta(minutes=1),
+        },
         description="Incremental watermark ingestion and Silver/Gold refresh",
         schedule="*/30 * * * *",
         start_date=datetime(2026, 11, 1),

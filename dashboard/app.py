@@ -1,9 +1,15 @@
 """DATANEXUS Enterprise Dashboard Entrypoint."""
 
+import httpx
 import streamlit as st
 
 from dashboard.client import DataNexusClient
-from dashboard.theme import inject_theme, render_hero, render_kpi_card, render_sidebar_footer
+from dashboard.theme import (
+    inject_theme,
+    render_hero,
+    render_kpi_card,
+    render_sidebar_footer,
+)
 
 inject_theme("Platform Overview")
 render_hero(
@@ -19,7 +25,7 @@ overview: dict | None = None
 try:
     health = client.get_health()
     overview = client.get_overview()
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError, ValueError) as exc:
     st.error(f"Unable to reach DATANEXUS FastAPI backend at `{client.base_url}`: {exc}")
     st.stop()
 

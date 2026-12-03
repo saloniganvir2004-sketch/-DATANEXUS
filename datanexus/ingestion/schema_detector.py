@@ -61,7 +61,11 @@ def detect_schema_evolution(
         curr_type = current_schema[col].get("logical_type")
         if prev_type != curr_type:
             type_changes.append(
-                {"column": col, "previous_type": str(prev_type), "current_type": str(curr_type)}
+                {
+                    "column": col,
+                    "previous_type": str(prev_type),
+                    "current_type": str(curr_type),
+                }
             )
 
     if removed or type_changes:

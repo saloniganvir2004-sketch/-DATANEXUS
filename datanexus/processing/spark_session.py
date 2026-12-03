@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+from pyspark.errors import PySparkException
 from pyspark.sql import SparkSession
 
 from datanexus.core.config import get_settings
@@ -29,7 +30,7 @@ def get_spark_session(app_name: str = "DATANEXUS-Engine") -> SparkSession:
         try:
             _ = _SPARK_SESSION.sparkContext.applicationId
             return _SPARK_SESSION
-        except Exception:
+        except PySparkException:
             _SPARK_SESSION = None
 
     configure_spark_env()
@@ -45,7 +46,10 @@ def get_spark_session(app_name: str = "DATANEXUS-Engine") -> SparkSession:
         SparkSession.builder.master(settings.datanexus_spark_master)
         .appName(app_name)
         .config("spark.driver.memory", settings.datanexus_spark_driver_memory)
-        .config("spark.sql.shuffle.partitions", str(settings.datanexus_spark_shuffle_partitions))
+        .config(
+            "spark.sql.shuffle.partitions",
+            str(settings.datanexus_spark_shuffle_partitions),
+        )
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.execution.arrow.pyspark.enabled", "true")

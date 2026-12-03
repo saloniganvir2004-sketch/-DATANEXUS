@@ -1,6 +1,6 @@
 """ORM models for DATANEXUS metadata, quality, lineage, streaming, and recovery."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -20,7 +20,7 @@ from datanexus.db.engine import Base
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class SchemaMigration(Base):
@@ -28,7 +28,9 @@ class SchemaMigration(Base):
 
     version: Mapped[str] = mapped_column(String(32), primary_key=True)
     description: Mapped[str] = mapped_column(String(255))
-    applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    applied_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class PipelineDefinition(Base):
@@ -42,7 +44,9 @@ class PipelineDefinition(Base):
     dag_spec: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     retry_policy: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class PipelineRun(Base):
@@ -54,8 +58,12 @@ class PipelineRun(Base):
     )
     trigger_type: Mapped[str] = mapped_column(String(32), default="manual")
     status: Mapped[str] = mapped_column(String(32), index=True)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     records_in: Mapped[int] = mapped_column(Integer, default=0)
     records_out: Mapped[int] = mapped_column(Integer, default=0)
@@ -77,8 +85,12 @@ class TaskExecution(Base):
     status: Mapped[str] = mapped_column(String(32), index=True)
     attempt: Mapped[int] = mapped_column(Integer, default=1)
     max_retries: Mapped[int] = mapped_column(Integer, default=2)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     records_processed: Mapped[int] = mapped_column(Integer, default=0)
     checkpoint_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
@@ -104,7 +116,9 @@ class IngestionBatch(Base):
     watermark_value: Mapped[str | None] = mapped_column(String(128), nullable=True)
     bronze_path: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="success")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class CheckpointState(Base):
@@ -136,7 +150,9 @@ class DataQualityReport(Base):
     freshness_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
     checks_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     schema_drift_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class RejectedRecord(Base):
@@ -152,12 +168,16 @@ class RejectedRecord(Base):
     raw_payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     quarantine_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     reprocessed: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class LakehouseAsset(Base):
     __tablename__ = "dn_lakehouse_assets"
-    __table_args__ = (UniqueConstraint("layer", "dataset_name", name="uq_layer_dataset"),)
+    __table_args__ = (
+        UniqueConstraint("layer", "dataset_name", name="uq_layer_dataset"),
+    )
 
     asset_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     layer: Mapped[str] = mapped_column(String(16), index=True)
@@ -170,7 +190,9 @@ class LakehouseAsset(Base):
     partition_columns: Mapped[list[str]] = mapped_column(JSON, default=list)
     partitions_count: Mapped[int] = mapped_column(Integer, default=0)
     schema_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    freshness_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    freshness_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
@@ -188,7 +210,9 @@ class LineageEdge(Base):
     transformation_name: Mapped[str] = mapped_column(String(128))
     transformation_type: Mapped[str] = mapped_column(String(64))
     column_mapping: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class RecoveryLog(Base):
@@ -203,7 +227,9 @@ class RecoveryLog(Base):
     isolated_records: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(32))
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class StreamEventMetric(Base):
@@ -218,7 +244,9 @@ class StreamEventMetric(Base):
     throughput_eps: Mapped[float] = mapped_column(Float, default=0.0)
     avg_latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
     last_offset: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class BenchmarkResult(Base):
@@ -233,7 +261,9 @@ class BenchmarkResult(Base):
     throughput_rps: Mapped[float] = mapped_column(Float, default=0.0)
     memory_mb: Mapped[float] = mapped_column(Float, default=0.0)
     metrics_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class AuditLog(Base):
@@ -245,4 +275,6 @@ class AuditLog(Base):
     resource: Mapped[str] = mapped_column(String(128))
     status: Mapped[str] = mapped_column(String(32))
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )

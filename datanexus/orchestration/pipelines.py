@@ -72,13 +72,36 @@ def _task_validate_orders_bronze(ctx: dict[str, Any]) -> dict[str, Any]:
         QualityRuleSpec(
             name="orders_required_columns",
             rule_type="required_columns",
-            columns=["order_id", "customer_id", "product_id", "quantity", "unit_price", "status"],
+            columns=[
+                "order_id",
+                "customer_id",
+                "product_id",
+                "quantity",
+                "unit_price",
+                "status",
+            ],
         ),
-        QualityRuleSpec(name="order_id_not_null", rule_type="not_null", column="order_id"),
-        QualityRuleSpec(name="customer_id_not_null", rule_type="not_null", column="customer_id"),
+        QualityRuleSpec(
+            name="order_id_not_null", rule_type="not_null", column="order_id"
+        ),
+        QualityRuleSpec(
+            name="customer_id_not_null", rule_type="not_null", column="customer_id"
+        ),
         QualityRuleSpec(name="order_id_unique", rule_type="unique", column="order_id"),
-        QualityRuleSpec(name="quantity_positive", rule_type="numeric_range", column="quantity", min_value=1, max_value=500),
-        QualityRuleSpec(name="unit_price_non_negative", rule_type="numeric_range", column="unit_price", min_value=0.01, max_value=50000),
+        QualityRuleSpec(
+            name="quantity_positive",
+            rule_type="numeric_range",
+            column="quantity",
+            min_value=1,
+            max_value=500,
+        ),
+        QualityRuleSpec(
+            name="unit_price_non_negative",
+            rule_type="numeric_range",
+            column="unit_price",
+            min_value=0.01,
+            max_value=50000,
+        ),
         QualityRuleSpec(
             name="valid_order_status",
             rule_type="allowed_values",
@@ -97,7 +120,9 @@ def _task_validate_orders_bronze(ctx: dict[str, Any]) -> dict[str, Any]:
     # Normalize status preview only for Bronze enum rule check, leaving raw values for Silver Spark cleaning
     df_for_check = df.copy()
     if "status" in df_for_check.columns:
-        df_for_check["status"] = df_for_check["status"].astype(str).str.strip().str.lower()
+        df_for_check["status"] = (
+            df_for_check["status"].astype(str).str.strip().str.lower()
+        )
     res = DataQualityEngine(storage).validate(
         df_for_check,
         dataset_name="orders",
@@ -174,25 +199,42 @@ def _task_audit_lakehouse_quality(ctx: dict[str, Any]) -> dict[str, Any]:
             "bronze",
             "customers",
             [
-                QualityRuleSpec(name="customer_id_not_null", rule_type="not_null", column="customer_id"),
-                QualityRuleSpec(name="customer_id_unique", rule_type="unique", column="customer_id"),
+                QualityRuleSpec(
+                    name="customer_id_not_null",
+                    rule_type="not_null",
+                    column="customer_id",
+                ),
+                QualityRuleSpec(
+                    name="customer_id_unique", rule_type="unique", column="customer_id"
+                ),
             ],
         ),
         (
             "silver",
             "orders_clean",
             [
-                QualityRuleSpec(name="silver_order_not_null", rule_type="not_null", column="order_id"),
-                QualityRuleSpec(name="silver_total_amount_pos", rule_type="numeric_range", column="total_amount", min_value=0.01),
+                QualityRuleSpec(
+                    name="silver_order_not_null",
+                    rule_type="not_null",
+                    column="order_id",
+                ),
+                QualityRuleSpec(
+                    name="silver_total_amount_pos",
+                    rule_type="numeric_range",
+                    column="total_amount",
+                    min_value=0.01,
+                ),
             ],
         ),
     ]:
         try:
             df = storage.read_dataset(layer, ds)  # type: ignore[arg-type]
-            res = dq.validate(df, dataset_name=ds, layer=layer, rules=rules, run_id=ctx["run_id"])
+            res = dq.validate(
+                df, dataset_name=ds, layer=layer, rules=rules, run_id=ctx["run_id"]
+            )
             scores.append(res["quality_score"])
             rejected_total += res["rejected_records"]
-        except Exception:
+        except ResourceNotFoundError:
             continue
 
     sql_summary = SQLProcessingEngine(storage).run_sql_aggregation_comparison(
@@ -251,7 +293,9 @@ def get_pipeline_registry() -> dict[str, RegisteredPipeline]:
             version_tag="v1.0",
             runner=runner,
             tasks=[
-                DAGTask(name="incremental_orders_ingest", fn=_task_incremental_orders_ingest),
+                DAGTask(
+                    name="incremental_orders_ingest", fn=_task_incremental_orders_ingest
+                ),
                 DAGTask(
                     name="validate_orders_incremental",
                     fn=_task_validate_orders_bronze,
@@ -312,7 +356,11 @@ def sync_pipeline_definitions() -> None:
         for pipe in registry.values():
             dag_spec = {
                 "tasks": [
-                    {"name": t.name, "depends_on": t.depends_on, "max_retries": t.max_retries}
+                    {
+                        "name": t.name,
+                        "depends_on": t.depends_on,
+                        "max_retries": t.max_retries,
+                    }
                     for t in pipe.tasks
                 ]
             }

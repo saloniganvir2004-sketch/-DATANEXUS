@@ -13,14 +13,25 @@ def test_quality_engine_scores_and_quarantines_bad_rows() -> None:
             {"order_id": "O1", "qty": 2, "status": "completed"},
             {"order_id": "O2", "qty": -3, "status": "completed"},  # bad range
             {"order_id": None, "qty": 1, "status": "bad_status"},  # null + bad enum
-            {"order_id": "O1", "qty": 5, "status": "shipped"},     # duplicate
+            {"order_id": "O1", "qty": 5, "status": "shipped"},  # duplicate
         ]
     )
     rules = [
         QualityRuleSpec(name="nn_id", rule_type="not_null", column="order_id"),
         QualityRuleSpec(name="uniq_id", rule_type="unique", column="order_id"),
-        QualityRuleSpec(name="pos_qty", rule_type="numeric_range", column="qty", min_value=1, max_value=100),
-        QualityRuleSpec(name="enum_st", rule_type="allowed_values", column="status", allowed_values=["completed", "shipped"]),
+        QualityRuleSpec(
+            name="pos_qty",
+            rule_type="numeric_range",
+            column="qty",
+            min_value=1,
+            max_value=100,
+        ),
+        QualityRuleSpec(
+            name="enum_st",
+            rule_type="allowed_values",
+            column="status",
+            allowed_values=["completed", "shipped"],
+        ),
     ]
 
     res = DataQualityEngine().validate(
@@ -36,7 +47,13 @@ def test_quality_engine_scores_and_quarantines_bad_rows() -> None:
 def test_great_expectations_suite_roundtrip() -> None:
     rules = [
         QualityRuleSpec(name="r1", rule_type="not_null", column="customer_id"),
-        QualityRuleSpec(name="r2", rule_type="numeric_range", column="amount", min_value=0, max_value=1000),
+        QualityRuleSpec(
+            name="r2",
+            rule_type="numeric_range",
+            column="amount",
+            min_value=0,
+            max_value=1000,
+        ),
     ]
     suite = rules_to_suite("orders_suite", rules)
     assert suite["expectation_suite_name"] == "orders_suite"
@@ -113,8 +130,19 @@ def test_dlq_safe_replay_promotes_only_valid_and_keeps_corrupt() -> None:
         dataset_name="orders",
         layer="bronze",
         rules=[
-            QualityRuleSpec(name="qty_pos", rule_type="numeric_range", column="quantity", min_value=1, max_value=500),
-            QualityRuleSpec(name="enum_st", rule_type="allowed_values", column="status", allowed_values=["completed"]),
+            QualityRuleSpec(
+                name="qty_pos",
+                rule_type="numeric_range",
+                column="quantity",
+                min_value=1,
+                max_value=500,
+            ),
+            QualityRuleSpec(
+                name="enum_st",
+                rule_type="allowed_values",
+                column="status",
+                allowed_values=["completed"],
+            ),
             QualityRuleSpec(
                 name="fk_cust",
                 rule_type="referential_integrity",
@@ -134,4 +162,3 @@ def test_dlq_safe_replay_promotes_only_valid_and_keeps_corrupt() -> None:
     assert "O_FIXABLE" in set(bronze_orders["order_id"])
     assert "O_BAD_QTY" not in set(bronze_orders["order_id"])
     assert "O_BAD_FK" not in set(bronze_orders["order_id"])
-

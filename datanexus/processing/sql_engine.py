@@ -1,11 +1,9 @@
 """DuckDB and PostgreSQL SQL transformation & partition pruning engine."""
 
 import time
-from pathlib import Path
 from typing import Any
 
 import duckdb
-import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -75,12 +73,16 @@ class SQLProcessingEngine:
         partitions = self.storage.list_partitions(layer, dataset_name)  # type: ignore[arg-type]
         df = self.storage.read_dataset(layer, dataset_name)  # type: ignore[arg-type]
         if df.empty or "order_date" not in df.columns:
-            raise ProcessingError("Dataset must contain 'order_date' for partition pruning test.")
+            raise ProcessingError(
+                "Dataset must contain 'order_date' for partition pruning test."
+            )
 
         filter_val = target_partition_value or str(df["order_date"].dropna().iloc[0])
 
         # Write a temporary unpartitioned single-file baseline in benchmarks/tmp_unpart
-        tmp_unpart_dir = self.storage.root_path / "checkpoints" / "_unpartitioned_baseline"
+        tmp_unpart_dir = (
+            self.storage.root_path / "checkpoints" / "_unpartitioned_baseline"
+        )
         tmp_unpart_dir.mkdir(parents=True, exist_ok=True)
         unpart_file = tmp_unpart_dir / f"{dataset_name}.parquet"
         pq.write_table(pa.Table.from_pandas(df, preserve_index=False), unpart_file)
@@ -98,7 +100,7 @@ class SQLProcessingEngine:
             part_ms = round((time.perf_counter() - t_part_start) * 1000.0, 3)
 
             t_unpart_start = time.perf_counter()
-            unpart_rows = con.execute(
+            con.execute(
                 f"SELECT COUNT(*), ROUND(SUM(total_amount), 2) "
                 f"FROM read_parquet('{unpart_file}') "
                 f"WHERE order_date = ?",
@@ -111,7 +113,7 @@ class SQLProcessingEngine:
         speedup = round(unpart_ms / max(part_ms, 0.001), 2)
         return {
             "dataset": f"{layer}.{dataset_name}",
-            "total_rows": int(len(df)),
+            "total_rows": len(df),
             "total_partitions": len(partitions),
             "filter_column": "order_date",
             "filter_value": filter_val,

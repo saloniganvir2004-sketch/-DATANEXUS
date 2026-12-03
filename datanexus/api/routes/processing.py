@@ -26,7 +26,9 @@ async def run_spark_etl() -> dict[str, Any]:
 
 
 @router.post("/sql-comparison")
-async def run_sql_comparison(dataset_name: str = "orders_clean", layer: str = "silver") -> dict[str, Any]:
+async def run_sql_comparison(
+    dataset_name: str = "orders_clean", layer: str = "silver"
+) -> dict[str, Any]:
     return SQLProcessingEngine().run_sql_aggregation_comparison(
         dataset_name=dataset_name, layer=layer
     )

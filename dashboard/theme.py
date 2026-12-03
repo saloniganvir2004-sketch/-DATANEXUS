@@ -89,7 +89,9 @@ def inject_theme(page_title: str = "DATANEXUS") -> None:
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 
-def render_hero(title: str, subtitle: str, badge_text: str = "v1.0 Active Core") -> None:
+def render_hero(
+    title: str, subtitle: str, badge_text: str = "v1.0 Active Core"
+) -> None:
     st.markdown(
         f"""
         <div class="dn-hero">
@@ -106,7 +108,9 @@ def render_hero(title: str, subtitle: str, badge_text: str = "v1.0 Active Core")
     )
 
 
-def render_kpi_card(label: str, value: str, subtext: str = "", accent: str = "#38bdf8") -> None:
+def render_kpi_card(
+    label: str, value: str, subtext: str = "", accent: str = "#38bdf8"
+) -> None:
     st.markdown(
         f"""
         <div class="dn-kpi-card" style="border-top-color:{accent};">
@@ -124,10 +128,16 @@ def style_plotly(fig: go.Figure, height: int = 340) -> go.Figure:
         template="plotly_dark",
         paper_bgcolor="rgba(15, 23, 42, 0.55)",
         plot_bgcolor="rgba(15, 23, 42, 0.35)",
-        font=dict(color="#e2e8f0", size=12),
+        font={"color": "#e2e8f0", "size": 12},
         height=height,
-        margin=dict(l=35, r=20, t=42, b=35),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin={"l": 35, "r": 20, "t": 42, "b": 35},
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1,
+        },
     )
     return fig
 
@@ -143,7 +153,9 @@ def render_sidebar_footer(health_data: dict | None = None) -> None:
                 f"Dialect: {health_data.get('database', {}).get('dialect', 'unknown')}"
             )
             st.caption(f"Spark: {health_data.get('spark', {}).get('master', 'local')}")
-            st.caption(f"Stream: {health_data.get('streaming', {}).get('mode', 'local')} (v1.0)")
+            st.caption(
+                f"Stream: {health_data.get('streaming', {}).get('mode', 'local')} (v1.0)"
+            )
         st.markdown(
             '<span class="dn-badge dn-badge-v2">v2.0/v3.0 Modules Clearly Labelled</span>',
             unsafe_allow_html=True,

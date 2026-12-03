@@ -36,7 +36,9 @@ def test_fastapi_end_to_end_lifecycle() -> None:
         assert inc_resp.status_code == 200
         assert inc_resp.json()["status"] == "success"
 
-        stream_prod = client.post("/api/v1/streaming/produce", json={"count": 50, "inject_corrupt_ratio": 0.1})
+        stream_prod = client.post(
+            "/api/v1/streaming/produce", json={"count": 50, "inject_corrupt_ratio": 0.1}
+        )
         assert stream_prod.status_code == 200
         stream_cons = client.post("/api/v1/streaming/consume", json={"max_events": 200})
         assert stream_cons.status_code == 200
@@ -49,12 +51,17 @@ def test_fastapi_end_to_end_lifecycle() -> None:
 
         fault_resp = client.post(
             "/api/v1/pipelines/ecommerce_lakehouse_etl/run",
-            json={"trigger_type": "fault_injection", "inject_failure_task": "spark_gold_marts"},
+            json={
+                "trigger_type": "fault_injection",
+                "inject_failure_task": "spark_gold_marts",
+            },
         )
         assert fault_resp.status_code == 200
         assert fault_resp.json()["status"] == "failed"
 
-        rec_resp = client.post(f"/api/v1/recovery/recover/{fault_resp.json()['run_id']}")
+        rec_resp = client.post(
+            f"/api/v1/recovery/recover/{fault_resp.json()['run_id']}"
+        )
         assert rec_resp.status_code == 200
         assert rec_resp.json()["status"] == "recovered"
 
@@ -71,7 +78,9 @@ def test_fastapi_end_to_end_lifecycle() -> None:
         assert "silver.orders_clean" in asset_ids
         assert "gold.customer_revenue_mart" in asset_ids
 
-        preview = client.get("/api/v1/lakehouse/assets/gold/customer_revenue_mart/preview?limit=10")
+        preview = client.get(
+            "/api/v1/lakehouse/assets/gold/customer_revenue_mart/preview?limit=10"
+        )
         assert preview.status_code == 200
         assert preview.json()["row_count_preview"] == 10
 

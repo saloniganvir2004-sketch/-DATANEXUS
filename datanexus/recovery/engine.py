@@ -1,6 +1,6 @@
 """Checkpoint-based recovery engine, fault isolation, and pipeline health scoring."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import desc, func, select
@@ -36,14 +36,16 @@ class RecoveryEngine:
         return latest
 
     @staticmethod
-    def _classify_failure(
-        run: PipelineRun, latest_success: dict[str, datetime]
-    ) -> str:
+    def _classify_failure(run: PipelineRun, latest_success: dict[str, datetime]) -> str:
         err = run.error_message or ""
         if run.trigger_type == "fault_injection" or "Injected fault" in err:
             return "injected_fault"
         last_ok = latest_success.get(run.pipeline_name)
-        if last_ok is not None and run.started_at is not None and last_ok > run.started_at:
+        if (
+            last_ok is not None
+            and run.started_at is not None
+            and last_ok > run.started_at
+        ):
             return "historical_superseded"
         return "unresolved_operational"
 
@@ -65,7 +67,9 @@ class RecoveryEngine:
                 ).all()
                 failed_tasks = [t.task_name for t in tasks if t.status == "failed"]
                 succeeded_tasks = [
-                    t.task_name for t in tasks if t.status in {"success", "skipped_checkpoint"}
+                    t.task_name
+                    for t in tasks
+                    if t.status in {"success", "skipped_checkpoint"}
                 ]
                 result.append(
                     {
@@ -74,7 +78,9 @@ class RecoveryEngine:
                         "trigger_type": r.trigger_type,
                         "failure_category": self._classify_failure(r, latest_success),
                         "status": r.status,
-                        "started_at": r.started_at.isoformat() if r.started_at else None,
+                        "started_at": r.started_at.isoformat()
+                        if r.started_at
+                        else None,
                         "error_message": r.error_message,
                         "failed_tasks": failed_tasks,
                         "succeeded_tasks": succeeded_tasks,
@@ -117,7 +123,9 @@ class RecoveryEngine:
                     "isolated_records": log.isolated_records,
                     "status": log.status,
                     "details": log.details,
-                    "created_at": log.created_at.isoformat() if log.created_at else None,
+                    "created_at": log.created_at.isoformat()
+                    if log.created_at
+                    else None,
                 }
                 for log in logs
             ]
@@ -181,7 +189,9 @@ class RecoveryEngine:
             if r.pipeline_name not in latest_by_pipeline:
                 latest_by_pipeline[r.pipeline_name] = r
         pipelines_healthy = sum(
-            1 for r in latest_by_pipeline.values() if r.status in {"success", "recovered"}
+            1
+            for r in latest_by_pipeline.values()
+            if r.status in {"success", "recovered"}
         )
         latest_pipeline_pct = (
             round((pipelines_healthy / len(latest_by_pipeline)) * 100.0, 2)
@@ -228,7 +238,9 @@ class RecoveryEngine:
             ).all()
             failed_task_names = [t.task_name for t in tasks if t.status == "failed"]
             succeeded_task_names = {
-                t.task_name for t in tasks if t.status in {"success", "skipped_checkpoint"}
+                t.task_name
+                for t in tasks
+                if t.status in {"success", "skipped_checkpoint"}
             }
             dlq_isolated = len(
                 session.scalars(
@@ -243,7 +255,9 @@ class RecoveryEngine:
         failed_task = failed_task_names[0]
         registry = get_pipeline_registry()
         if pipeline_name not in registry:
-            raise ResourceNotFoundError(f"Pipeline '{pipeline_name}' is not registered.")
+            raise ResourceNotFoundError(
+                f"Pipeline '{pipeline_name}' is not registered."
+            )
 
         pipeline_def = registry[pipeline_name]
         ckpt_key = f"pipeline:{pipeline_name}:{failed_task}"
@@ -257,12 +271,14 @@ class RecoveryEngine:
             recovered_from_run_id=run_id,
         )
 
-        recovery_status = "recovered" if resumed_result["status"] == "success" else "failed"
+        recovery_status = (
+            "recovered" if resumed_result["status"] == "success" else "failed"
+        )
         with get_session() as session:
             orig_run = session.get(PipelineRun, run_id)
             if orig_run and recovery_status == "recovered":
                 orig_run.status = "recovered"
-                orig_run.finished_at = datetime.now(timezone.utc)
+                orig_run.finished_at = datetime.now(UTC)
             session.add(
                 RecoveryLog(
                     run_id=run_id,
@@ -284,7 +300,10 @@ class RecoveryEngine:
                     action="recover_pipeline_run",
                     resource=run_id,
                     status=recovery_status,
-                    details={"recovery_run_id": resumed_result["run_id"], "failed_task": failed_task},
+                    details={
+                        "recovery_run_id": resumed_result["run_id"],
+                        "failed_task": failed_task,
+                    },
                 )
             )
 

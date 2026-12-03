@@ -3,9 +3,10 @@
 import time
 import uuid
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from datanexus.core.exceptions import OrchestrationError
 from datanexus.core.logging import get_logger
@@ -35,7 +36,9 @@ def topological_sort(tasks: list[DAGTask]) -> list[DAGTask]:
     for t in tasks:
         for dep in t.depends_on:
             if dep not in by_name:
-                raise OrchestrationError(f"Task '{t.name}' depends on unknown task '{dep}'.")
+                raise OrchestrationError(
+                    f"Task '{t.name}' depends on unknown task '{dep}'."
+                )
             indegree[t.name] += 1
             children[dep].append(t.name)
 
@@ -70,7 +73,7 @@ class DAGRunner:
     ) -> dict[str, Any]:
         ordered_tasks = topological_sort(tasks)
         run_id = f"run_{uuid.uuid4().hex[:12]}"
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
         t0 = time.perf_counter()
 
         context: dict[str, Any] = {
@@ -117,13 +120,19 @@ class DAGRunner:
                             status="skipped_checkpoint",
                             attempt=0,
                             max_retries=task.max_retries,
-                            finished_at=datetime.now(timezone.utc),
+                            finished_at=datetime.now(UTC),
                             duration_ms=0.0,
                             checkpoint_key=ckpt_key,
                             logs="Skipped via checkpoint resume (upstream already completed).",
                         )
                     )
-                task_results.append({"task_name": task.name, "status": "skipped_checkpoint", "duration_ms": 0.0})
+                task_results.append(
+                    {
+                        "task_name": task.name,
+                        "status": "skipped_checkpoint",
+                        "duration_ms": 0.0,
+                    }
+                )
                 continue
 
             if overall_status == "failed":
@@ -136,16 +145,22 @@ class DAGRunner:
                             status="upstream_failed",
                             attempt=0,
                             max_retries=task.max_retries,
-                            finished_at=datetime.now(timezone.utc),
+                            finished_at=datetime.now(UTC),
                             duration_ms=0.0,
                             checkpoint_key=ckpt_key,
                             logs="Skipped because an upstream dependency failed.",
                         )
                     )
-                task_results.append({"task_name": task.name, "status": "upstream_failed", "duration_ms": 0.0})
+                task_results.append(
+                    {
+                        "task_name": task.name,
+                        "status": "upstream_failed",
+                        "duration_ms": 0.0,
+                    }
+                )
                 continue
 
-            task_start = datetime.now(timezone.utc)
+            task_start = datetime.now(UTC)
             task_t0 = time.perf_counter()
             attempt = 0
             succeeded = False
@@ -162,7 +177,7 @@ class DAGRunner:
                     output = task.fn(context)
                     succeeded = True
                     break
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - retry all task failures
                     last_err = str(exc)
                     logger.warning(
                         "dag_task_attempt_failed",
@@ -175,7 +190,7 @@ class DAGRunner:
                         time.sleep(task.retry_backoff_seconds * attempt)
 
             task_ms = round((time.perf_counter() - task_t0) * 1000.0, 2)
-            task_finish = datetime.now(timezone.utc)
+            task_finish = datetime.now(UTC)
 
             if succeeded:
                 context["task_outputs"][task.name] = output
@@ -186,7 +201,9 @@ class DAGRunner:
                     or output.get("events_valid")
                     or 0
                 )
-                context["records_in"] += int(output.get("records_read") or output.get("input_rows") or 0)
+                context["records_in"] += int(
+                    output.get("records_read") or output.get("input_rows") or 0
+                )
                 context["records_out"] += rec_count
                 context["records_rejected"] += int(
                     output.get("rejected_records") or output.get("events_dlq") or 0
@@ -212,7 +229,11 @@ class DAGRunner:
                         )
                     )
                     ckpt = session.get(CheckpointState, ckpt_key)
-                    state_payload = {"last_run_id": run_id, "status": "success", "duration_ms": task_ms}
+                    state_payload = {
+                        "last_run_id": run_id,
+                        "status": "success",
+                        "duration_ms": task_ms,
+                    }
                     if ckpt is None:
                         session.add(
                             CheckpointState(
@@ -228,11 +249,19 @@ class DAGRunner:
                         ckpt.state_json = state_payload
 
                 task_results.append(
-                    {"task_name": task.name, "status": "success", "attempt": attempt, "duration_ms": task_ms, "output": output}
+                    {
+                        "task_name": task.name,
+                        "status": "success",
+                        "attempt": attempt,
+                        "duration_ms": task_ms,
+                        "output": output,
+                    }
                 )
             else:
                 overall_status = "failed"
-                run_error = f"Task '{task.name}' failed after {attempt} attempt(s): {last_err}"
+                run_error = (
+                    f"Task '{task.name}' failed after {attempt} attempt(s): {last_err}"
+                )
                 with get_session() as session:
                     session.add(
                         TaskExecution(
@@ -251,11 +280,17 @@ class DAGRunner:
                         )
                     )
                 task_results.append(
-                    {"task_name": task.name, "status": "failed", "attempt": attempt, "duration_ms": task_ms, "error": last_err}
+                    {
+                        "task_name": task.name,
+                        "status": "failed",
+                        "attempt": attempt,
+                        "duration_ms": task_ms,
+                        "error": last_err,
+                    }
                 )
 
         total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        finished_at = datetime.now(timezone.utc)
+        finished_at = datetime.now(UTC)
         avg_quality = (
             round(sum(context["quality_scores"]) / len(context["quality_scores"]), 2)
             if context["quality_scores"]

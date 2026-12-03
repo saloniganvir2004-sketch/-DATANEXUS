@@ -1,5 +1,6 @@
 """02. Pipeline Control — registry, DAG inspection, trigger, backfill, and fault injection."""
 
+import httpx
 import pandas as pd
 import streamlit as st
 
@@ -17,7 +18,7 @@ try:
     health = client.get_health()
     pipelines = client.list_pipelines()
     runs = client.list_runs(limit=30)
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError, ValueError) as exc:
     st.error(f"Backend error: {exc}")
     st.stop()
 
@@ -43,7 +44,9 @@ with col_exec:
             try:
                 res = client.run_pipeline(
                     selected_pipe,
-                    trigger_type="fault_injection" if fault_task != "None" else "manual",
+                    trigger_type="fault_injection"
+                    if fault_task != "None"
+                    else "manual",
                     inject_failure_task=None if fault_task == "None" else fault_task,
                 )
                 if res["status"] == "success":
@@ -56,20 +59,22 @@ with col_exec:
                         f"Run `{res['run_id']}` ended with status `{res['status']}`: {res.get('error_message')}"
                     )
                 st.json(res["tasks"])
-            except Exception as exc:
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 st.error(f"Execution failed: {exc}")
 
 with col_backfill:
     st.subheader("Backfill Demonstration")
     bf_pipe = st.selectbox("Backfill Pipeline", pipe_names, key="bf_pipe")
-    bf_dates = st.text_input("Target Partitions (comma-separated)", value="2026-11-23,2026-11-24")
+    bf_dates = st.text_input(
+        "Target Partitions (comma-separated)", value="2026-11-23,2026-11-24"
+    )
     if st.button("Run Partition Backfill"):
         parts = [p.strip() for p in bf_dates.split(",") if p.strip()]
         with st.spinner("Executing backfill runs..."):
             try:
                 bf_res = client.backfill_pipeline(bf_pipe, parts)
                 st.success(f"Completed {len(bf_res['runs'])} backfill run(s).")
-            except Exception as exc:
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 st.error(f"Backfill error: {exc}")
 
 st.markdown("---")
@@ -82,7 +87,9 @@ if runs:
     selected_run = st.selectbox("Inspect Run Task Breakdown", run_ids)
     if selected_run:
         details = client.get_run_details(selected_run)
-        st.dataframe(pd.DataFrame(details["tasks"]), use_container_width=True, hide_index=True)
+        st.dataframe(
+            pd.DataFrame(details["tasks"]), use_container_width=True, hide_index=True
+        )
 else:
     st.info("No pipeline executions recorded yet.")
 

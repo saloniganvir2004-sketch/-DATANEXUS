@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     # Storage paths
     datanexus_lakehouse_root: Path = Field(default=PROJECT_ROOT / "data" / "lakehouse")
     datanexus_upload_root: Path = Field(default=PROJECT_ROOT / "data" / "uploads")
-    datanexus_raw_samples_root: Path = Field(default=PROJECT_ROOT / "data" / "raw_samples")
+    datanexus_raw_samples_root: Path = Field(
+        default=PROJECT_ROOT / "data" / "raw_samples"
+    )
     datanexus_benchmark_results_root: Path = Field(
         default=PROJECT_ROOT / "benchmarks" / "results"
     )
@@ -89,7 +91,9 @@ class Settings(BaseSettings):
 
     @property
     def allowed_hosts_list(self) -> list[str]:
-        return [h.strip() for h in self.datanexus_allowed_api_hosts.split(",") if h.strip()]
+        return [
+            h.strip() for h in self.datanexus_allowed_api_hosts.split(",") if h.strip()
+        ]
 
     def ensure_directories(self) -> None:
         """Create required runtime directories safely."""

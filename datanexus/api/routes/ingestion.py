@@ -1,7 +1,7 @@
 """Data ingestion, file upload, schema inspection, and batch history endpoints."""
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, UploadFile
 from pydantic import BaseModel, Field
@@ -9,7 +9,11 @@ from sqlalchemy import desc, select
 
 from datanexus.core.config import get_settings
 from datanexus.core.exceptions import SecurityViolationError, ValidationError
-from datanexus.core.security import resolve_safe_path, sanitize_filename, validate_identifier
+from datanexus.core.security import (
+    resolve_safe_path,
+    sanitize_filename,
+    validate_identifier,
+)
 from datanexus.db.engine import get_session
 from datanexus.db.models import IngestionBatch
 from datanexus.ingestion.engine import IngestionEngine
@@ -23,7 +27,9 @@ router = APIRouter(prefix="/ingestion", tags=["ingestion"])
 
 class IngestSourceRequest(BaseModel):
     source_type: Literal["csv", "json", "postgres", "rest_api"]
-    source_target: str = Field(..., description="Filename in raw_samples/uploads, PG table, or HTTP URL")
+    source_target: str = Field(
+        ..., description="Filename in raw_samples/uploads, PG table, or HTTP URL"
+    )
     dataset_name: str
     mode: Literal["batch", "incremental"] = "batch"
     watermark_column: str | None = None
@@ -49,14 +55,17 @@ async def list_available_sources() -> dict[str, list[dict[str, Any]]]:
 
 @router.post("/upload")
 async def upload_dataset(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
     dataset_name: str = Form(...),
     mode: Literal["batch", "incremental"] = Form("batch"),
     watermark_column: str | None = Form(None),
 ) -> dict[str, Any]:
     settings = get_settings()
     safe_dataset = validate_identifier(dataset_name, label="dataset_name")
-    safe_filename = sanitize_filename(file.filename or "upload.csv", allowed_extensions={".csv", ".json", ".ndjson", ".jsonl"})
+    safe_filename = sanitize_filename(
+        file.filename or "upload.csv",
+        allowed_extensions={".csv", ".json", ".ndjson", ".jsonl"},
+    )
 
     content = await file.read()
     max_bytes = settings.datanexus_max_upload_mb * 1024 * 1024
@@ -82,7 +91,11 @@ async def upload_dataset(
         mode=mode,
         watermark_column=watermark_column or None,
     )
-    return {"uploaded_file": safe_filename, "bytes": len(content), "ingestion": ingest_result}
+    return {
+        "uploaded_file": safe_filename,
+        "bytes": len(content),
+        "ingestion": ingest_result,
+    }
 
 
 @router.post("/run")
@@ -93,8 +106,11 @@ async def run_ingestion(req: IngestSourceRequest) -> dict[str, Any]:
     if req.source_type in {"csv", "json"}:
         safe_name = sanitize_filename(req.source_target)
         candidate_raw = settings.raw_samples_path / safe_name
-        candidate_up = settings.upload_path / safe_name
-        target_path: Path = candidate_raw if candidate_raw.exists() else resolve_safe_path(settings.upload_path, safe_name)
+        target_path: Path = (
+            candidate_raw
+            if candidate_raw.exists()
+            else resolve_safe_path(settings.upload_path, safe_name)
+        )
         connector = (
             CSVSourceConnector(target_path)
             if req.source_type == "csv"
@@ -119,7 +135,9 @@ async def run_ingestion(req: IngestSourceRequest) -> dict[str, Any]:
 async def list_ingestion_batches(limit: int = 40) -> list[dict[str, Any]]:
     with get_session() as session:
         rows = session.scalars(
-            select(IngestionBatch).order_by(desc(IngestionBatch.created_at)).limit(min(limit, 200))
+            select(IngestionBatch)
+            .order_by(desc(IngestionBatch.created_at))
+            .limit(min(limit, 200))
         ).all()
         return [
             {

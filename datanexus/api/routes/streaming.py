@@ -36,7 +36,9 @@ async def get_streaming_status() -> dict[str, Any]:
     with get_session() as session:
         ckpt = session.get(CheckpointState, ckpt_key)
         metrics = session.scalars(
-            select(StreamEventMetric).order_by(desc(StreamEventMetric.created_at)).limit(40)
+            select(StreamEventMetric)
+            .order_by(desc(StreamEventMetric.created_at))
+            .limit(40)
         ).all()
 
     consumer_offset = int(ckpt.last_offset) if ckpt else 0

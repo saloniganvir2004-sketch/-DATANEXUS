@@ -2,13 +2,13 @@
 
 import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import pandas as pd
 from sqlalchemy import desc, select
 
-from datanexus.core.exceptions import IngestionError, SchemaDriftError
+from datanexus.core.exceptions import ResourceNotFoundError, SchemaDriftError
 from datanexus.core.logging import get_logger
 from datanexus.core.security import validate_identifier
 from datanexus.db.engine import get_session
@@ -20,7 +20,9 @@ from datanexus.storage.lakehouse import LakehouseStorage
 logger = get_logger("ingestion.engine")
 
 
-def _compute_row_hashes(df: pd.DataFrame, key_columns: list[str] | None = None) -> pd.Series:
+def _compute_row_hashes(
+    df: pd.DataFrame, key_columns: list[str] | None = None
+) -> pd.Series:
     cols = [c for c in (key_columns or list(df.columns)) if c in df.columns]
     if not cols:
         cols = list(df.columns)
@@ -64,7 +66,9 @@ class IngestionEngine:
                             CheckpointState.dataset_name == safe_dataset,
                         )
                     ).all()
-                    wms = [c.watermark_value for c in dataset_ckpts if c.watermark_value]
+                    wms = [
+                        c.watermark_value for c in dataset_ckpts if c.watermark_value
+                    ]
                     if wms:
                         since_watermark = max(wms)
 
@@ -73,7 +77,7 @@ class IngestionEngine:
             since_watermark=since_watermark,
         )
         df = read_result.dataframe.copy()
-        records_read = int(len(df))
+        records_read = len(df)
 
         # Load prior schema to detect schema evolution
         previous_schema: dict[str, Any] | None = None
@@ -89,7 +93,9 @@ class IngestionEngine:
                 previous_schema = last_batch.schema_json
                 previous_version = last_batch.schema_version
 
-        current_schema = infer_schema(df) if records_read > 0 else (previous_schema or {})
+        current_schema = (
+            infer_schema(df) if records_read > 0 else (previous_schema or {})
+        )
         evolution = detect_schema_evolution(previous_schema, current_schema)
         if evolution["status"] == "breaking_change" and not allow_schema_evolution:
             raise SchemaDriftError(
@@ -115,20 +121,26 @@ class IngestionEngine:
                 try:
                     existing_bronze = self.storage.read_dataset("bronze", safe_dataset)
                     if "_dn_record_hash" in existing_bronze.columns:
-                        existing_hashes = set(existing_bronze["_dn_record_hash"].astype(str))
+                        existing_hashes = set(
+                            existing_bronze["_dn_record_hash"].astype(str)
+                        )
                         before_cross = len(df)
-                        df = df[~df["_dn_record_hash"].astype(str).isin(existing_hashes)].copy()
+                        df = df[
+                            ~df["_dn_record_hash"].astype(str).isin(existing_hashes)
+                        ].copy()
                         duplicates_skipped += before_cross - len(df)
-                except Exception:
+                except ResourceNotFoundError:
                     pass
 
-            df["_dn_ingested_at"] = datetime.now(timezone.utc).isoformat()
+            df["_dn_ingested_at"] = datetime.now(UTC).isoformat()
             df["_dn_source"] = read_result.source_name
 
-        records_ingested = int(len(df))
+        records_ingested = len(df)
         batch_id = f"batch_{uuid.uuid4().hex[:12]}"
 
-        bronze_meta: dict[str, Any] = {"storage_path": str(self.storage.dataset_dir("bronze", safe_dataset))}
+        bronze_meta: dict[str, Any] = {
+            "storage_path": str(self.storage.dataset_dir("bronze", safe_dataset))
+        }
         if records_ingested > 0:
             write_mode: Literal["overwrite", "append"] = (
                 "append" if mode == "incremental" else "overwrite"
@@ -152,7 +164,7 @@ class IngestionEngine:
                         sync_postgres=True,
                         mode="overwrite",
                     )
-                except Exception:
+                except ResourceNotFoundError:
                     bronze_meta = self.storage.write_dataset(
                         df,
                         layer="bronze",
@@ -211,7 +223,10 @@ class IngestionEngine:
                         dataset_name=safe_dataset,
                         watermark_value=effective_wm,
                         last_batch_id=batch_id,
-                        state_json={"source_type": read_result.source_type, "mode": mode},
+                        state_json={
+                            "source_type": read_result.source_type,
+                            "mode": mode,
+                        },
                     )
                     session.add(ckpt)
                 else:
@@ -227,7 +242,7 @@ class IngestionEngine:
                     target_layer="bronze",
                     transformation_name=f"ingest_{mode}",
                     transformation_type=read_result.source_type,
-                    column_mapping={c: c for c in current_schema.keys()},
+                    column_mapping={c: c for c in current_schema},
                 )
             )
             session.add(

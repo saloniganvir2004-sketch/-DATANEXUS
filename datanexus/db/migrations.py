@@ -10,7 +10,10 @@ from datanexus.db.models import SchemaMigration
 logger = get_logger("db.migrations")
 
 MIGRATION_HISTORY = [
-    ("1.0.0", "Initial DATANEXUS metadata, lakehouse, quality, lineage, and recovery schema"),
+    (
+        "1.0.0",
+        "Initial DATANEXUS metadata, lakehouse, quality, lineage, and recovery schema",
+    ),
 ]
 
 
@@ -26,6 +29,8 @@ def run_migrations(engine: Engine | None = None) -> list[str]:
             if version not in existing:
                 session.add(SchemaMigration(version=version, description=description))
                 applied.append(version)
-                logger.info("migration_applied", version=version, description=description)
+                logger.info(
+                    "migration_applied", version=version, description=description
+                )
 
     return applied

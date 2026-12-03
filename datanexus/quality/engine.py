@@ -2,18 +2,17 @@
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
-
 from sqlalchemy import desc, func, select
 
 from datanexus.core.logging import get_logger
 from datanexus.db.engine import get_session
 from datanexus.db.models import AuditLog, DataQualityReport, RejectedRecord
 from datanexus.quality.rules import QualityRuleSpec
-from datanexus.storage.lakehouse import LakehouseStorage
+from datanexus.storage.lakehouse import LakehouseStorage, ResourceNotFoundError
 
 logger = get_logger("quality.engine")
 
@@ -35,7 +34,7 @@ class DataQualityEngine:
         schema_drift: dict[str, Any] | None = None,
         persist_report: bool = True,
     ) -> dict[str, Any]:
-        total_records = int(len(df))
+        total_records = len(df)
         report_id = f"dq_{uuid.uuid4().hex[:12]}"
         if total_records == 0:
             result = {
@@ -79,7 +78,9 @@ class DataQualityEngine:
                     reason_msg = f"Column '{rule.column}' missing"
                     failed_indices = set(range(total_records))
                 else:
-                    null_mask = df[rule.column].isna() | (df[rule.column].astype(str).str.strip() == "")
+                    null_mask = df[rule.column].isna() | (
+                        df[rule.column].astype(str).str.strip() == ""
+                    )
                     failed_indices = set(df.index[null_mask].tolist())
                     passed_rule = len(failed_indices) == 0
                     reason_msg = f"Null or blank value in '{rule.column}'"
@@ -109,9 +110,7 @@ class DataQualityEngine:
                         bad_mask = bad_mask | (coerced > rule.max_value)
                     failed_indices = set(df.index[bad_mask].tolist())
                     passed_rule = len(failed_indices) == 0
-                    reason_msg = (
-                        f"Value out of range [{rule.min_value}, {rule.max_value}] in '{rule.column}'"
-                    )
+                    reason_msg = f"Value out of range [{rule.min_value}, {rule.max_value}] in '{rule.column}'"
 
             elif rule.rule_type == "allowed_values" and rule.column:
                 if rule.column in df.columns:
@@ -122,10 +121,15 @@ class DataQualityEngine:
                     reason_msg = f"Value not in allowed set for '{rule.column}'"
 
             elif rule.rule_type == "referential_integrity" and rule.column:
-                if rule.column in df.columns and rule.reference_layer and rule.reference_dataset:
+                if (
+                    rule.column in df.columns
+                    and rule.reference_layer
+                    and rule.reference_dataset
+                ):
                     try:
                         ref_df = self.storage.read_dataset(
-                            rule.reference_layer, rule.reference_dataset  # type: ignore[arg-type]
+                            rule.reference_layer,
+                            rule.reference_dataset,  # type: ignore[arg-type]
                         )
                         ref_col = rule.reference_column or rule.column
                         if ref_col in ref_df.columns:
@@ -137,19 +141,35 @@ class DataQualityEngine:
                                 f"Foreign key '{rule.column}' missing in "
                                 f"{rule.reference_layer}.{rule.reference_dataset}"
                             )
-                    except Exception:
-                        passed_rule = True
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        passed_rule = False
+                        reason_msg = (
+                            f"Foreign-key validation could not be completed: {exc}"
+                        )
+                        logger.error(
+                            "Foreign-key validation failed for dataset %s: %s",
+                            dataset_name,
+                            exc,
+                        )
 
-            elif rule.rule_type == "freshness" and rule.column:
-                if rule.column in df.columns:
-                    ts = pd.to_datetime(df[rule.column], errors="coerce", utc=True)
-                    max_ts = ts.max()
-                    if pd.notna(max_ts):
-                        age = max(0.0, (datetime.now(timezone.utc) - max_ts.to_pydatetime()).total_seconds())
-                        freshness_seconds = round(age, 2)
-                        if rule.max_age_seconds is not None and age > rule.max_age_seconds:
-                            passed_rule = False
-                            reason_msg = f"Dataset stale: {age:.1f}s > {rule.max_age_seconds}s"
+            elif (
+                rule.rule_type == "freshness"
+                and rule.column
+                and rule.column in df.columns
+            ):
+                ts = pd.to_datetime(df[rule.column], errors="coerce", utc=True)
+                max_ts = ts.max()
+                if pd.notna(max_ts):
+                    age = max(
+                        0.0,
+                        (datetime.now(UTC) - max_ts.to_pydatetime()).total_seconds(),
+                    )
+                    freshness_seconds = round(age, 2)
+                    if rule.max_age_seconds is not None and age > rule.max_age_seconds:
+                        passed_rule = False
+                        reason_msg = (
+                            f"Dataset stale: {age:.1f}s > {rule.max_age_seconds}s"
+                        )
 
             # Convert df index values to positional indices safely
             pos_map = {idx_val: pos for pos, idx_val in enumerate(df.index)}
@@ -179,9 +199,11 @@ class DataQualityEngine:
 
         passed_df = df.iloc[pass_mask].copy().reset_index(drop=True)
         rejected_df = df.iloc[reject_mask].copy().reset_index(drop=True)
-        rejected_count = int(len(rejected_df))
-        passed_count = int(len(passed_df))
-        quality_score = round((weighted_pass_sum / total_weight) * 100.0, 2) if rules else 100.0
+        rejected_count = len(rejected_df)
+        passed_count = len(passed_df)
+        quality_score = (
+            round((weighted_pass_sum / total_weight) * 100.0, 2) if rules else 100.0
+        )
 
         quarantine_path: str | None = None
         if rejected_count > 0:
@@ -199,7 +221,10 @@ class DataQualityEngine:
                         "record": payload,
                     }
                 )
-            q_file.write_text(json.dumps(rejected_records_payload, default=str, indent=2), encoding="utf-8")
+            q_file.write_text(
+                json.dumps(rejected_records_payload, default=str, indent=2),
+                encoding="utf-8",
+            )
             quarantine_path = str(q_file)
 
             if persist_report:
@@ -213,7 +238,9 @@ class DataQualityEngine:
                                 layer=layer,
                                 rule_name=",".join(item["rules"]),
                                 reason="; ".join(item["reasons"]),
-                                raw_payload=json.loads(json.dumps(item["record"], default=str)),
+                                raw_payload=json.loads(
+                                    json.dumps(item["record"], default=str)
+                                ),
                                 quarantine_path=quarantine_path,
                             )
                         )
@@ -353,12 +380,35 @@ class DataQualityEngine:
             QualityRuleSpec(
                 name="orders_required_columns",
                 rule_type="required_columns",
-                columns=["order_id", "customer_id", "product_id", "quantity", "unit_price", "status"],
+                columns=[
+                    "order_id",
+                    "customer_id",
+                    "product_id",
+                    "quantity",
+                    "unit_price",
+                    "status",
+                ],
             ),
-            QualityRuleSpec(name="order_id_not_null", rule_type="not_null", column="order_id"),
-            QualityRuleSpec(name="customer_id_not_null", rule_type="not_null", column="customer_id"),
-            QualityRuleSpec(name="quantity_positive", rule_type="numeric_range", column="quantity", min_value=1, max_value=500),
-            QualityRuleSpec(name="unit_price_non_negative", rule_type="numeric_range", column="unit_price", min_value=0.01, max_value=50000),
+            QualityRuleSpec(
+                name="order_id_not_null", rule_type="not_null", column="order_id"
+            ),
+            QualityRuleSpec(
+                name="customer_id_not_null", rule_type="not_null", column="customer_id"
+            ),
+            QualityRuleSpec(
+                name="quantity_positive",
+                rule_type="numeric_range",
+                column="quantity",
+                min_value=1,
+                max_value=500,
+            ),
+            QualityRuleSpec(
+                name="unit_price_non_negative",
+                rule_type="numeric_range",
+                column="unit_price",
+                min_value=0.01,
+                max_value=50000,
+            ),
             QualityRuleSpec(
                 name="valid_order_status",
                 rule_type="allowed_values",
@@ -387,18 +437,22 @@ class DataQualityEngine:
         rejected_df = validation_res["rejected_df"]
 
         passed_dlq_ids = (
-            set(int(x) for x in passed_df["_dlq_row_id"].tolist())
+            {int(x) for x in passed_df["_dlq_row_id"].tolist()}
             if not passed_df.empty and "_dlq_row_id" in passed_df.columns
             else set()
         )
-        still_invalid_count = int(len(rejected_df))
+        still_invalid_count = len(rejected_df)
 
         remediated_loaded = 0
         already_present_deduped = 0
         if not passed_df.empty:
-            clean_candidates = passed_df.drop(columns=["_dlq_row_id"], errors="ignore").copy()
+            clean_candidates = passed_df.drop(
+                columns=["_dlq_row_id"], errors="ignore"
+            ).copy()
             if "order_id" in clean_candidates.columns:
-                clean_candidates = clean_candidates.drop_duplicates(subset=["order_id"], keep="last")
+                clean_candidates = clean_candidates.drop_duplicates(
+                    subset=["order_id"], keep="last"
+                )
 
             try:
                 existing_bronze = self.storage.read_dataset("bronze", dataset_name)
@@ -407,7 +461,7 @@ class DataQualityEngine:
                     if "order_id" in existing_bronze.columns
                     else set()
                 )
-            except Exception:
+            except ResourceNotFoundError:
                 existing_bronze = pd.DataFrame()
                 existing_ids = set()
 
@@ -418,7 +472,7 @@ class DataQualityEngine:
             else:
                 new_rows = clean_candidates
 
-            remediated_loaded = int(len(new_rows))
+            remediated_loaded = len(new_rows)
             already_present_deduped = max(0, len(passed_dlq_ids) - remediated_loaded)
 
             if remediated_loaded > 0:

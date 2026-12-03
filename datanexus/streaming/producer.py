@@ -3,7 +3,7 @@
 import random
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from datanexus.core.config import get_settings
@@ -14,7 +14,13 @@ from datanexus.streaming.broker import LocalEventBroker
 
 logger = get_logger("streaming.producer")
 
-EVENT_TYPES = ("page_view", "add_to_cart", "checkout_started", "order_completed", "payment_failed")
+EVENT_TYPES = (
+    "page_view",
+    "add_to_cart",
+    "checkout_started",
+    "order_completed",
+    "payment_failed",
+)
 REGIONS = ("apac-jp", "apac-sg", "us-east", "eu-central")
 
 
@@ -36,16 +42,22 @@ class StreamProducer:
         target_topic = topic or self.settings.kafka_topic_events
         rng = random.Random(seed)
         t0 = time.perf_counter()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         events: list[dict[str, Any]] = []
 
         for i in range(count):
             event_time = now - timedelta(seconds=rng.randint(0, 120))
-            is_corrupt = inject_corrupt_ratio > 0 and rng.random() < inject_corrupt_ratio
+            is_corrupt = (
+                inject_corrupt_ratio > 0 and rng.random() < inject_corrupt_ratio
+            )
             event = {
                 "event_id": f"evt_{uuid.uuid4().hex[:12]}",
-                "customer_id": None if is_corrupt else f"CUST-{rng.randint(1001, 1200)}",
-                "event_type": "invalid_event" if is_corrupt else rng.choice(EVENT_TYPES),
+                "customer_id": None
+                if is_corrupt
+                else f"CUST-{rng.randint(1001, 1200)}",
+                "event_type": "invalid_event"
+                if is_corrupt
+                else rng.choice(EVENT_TYPES),
                 "region": rng.choice(REGIONS),
                 "amount": -25.0 if is_corrupt else round(rng.uniform(12.0, 950.0), 2),
                 "latency_ms": round(rng.uniform(4.0, 85.0), 2),

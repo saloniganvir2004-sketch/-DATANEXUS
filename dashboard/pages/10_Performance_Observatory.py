@@ -1,11 +1,18 @@
 """10. Performance Observatory — reproducible Spark, DuckDB, Pandas, Partitioning, and Recovery benchmarks."""
 
+import httpx
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from dashboard.client import DataNexusClient
-from dashboard.theme import inject_theme, render_hero, render_kpi_card, render_sidebar_footer, style_plotly
+from dashboard.theme import (
+    inject_theme,
+    render_hero,
+    render_kpi_card,
+    render_sidebar_footer,
+    style_plotly,
+)
 
 inject_theme("10. Performance Observatory")
 render_hero(
@@ -17,7 +24,7 @@ client = DataNexusClient()
 try:
     health = client.get_health()
     bench = client.get_benchmark_results(limit=120)
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError, ValueError) as exc:
     st.error(f"Backend error: {exc}")
     st.stop()
 
@@ -29,9 +36,11 @@ with col_chk:
         with st.spinner("Running real benchmarks on Apple Silicon..."):
             try:
                 client.run_benchmarks(include_large=include_large)
-                st.success("Benchmark suite completed and persisted to PostgreSQL + JSON.")
+                st.success(
+                    "Benchmark suite completed and persisted to PostgreSQL + JSON."
+                )
                 bench = client.get_benchmark_results(limit=120)
-            except Exception as exc:
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 st.error(f"Benchmark execution error: {exc}")
 
 results = bench.get("results", [])
@@ -40,16 +49,35 @@ if meta.get("environment"):
     env = meta["environment"]
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        render_kpi_card("Architecture", str(env.get("machine", "arm64")), f"Python {env.get('python_version', '')}", "#38bdf8")
+        render_kpi_card(
+            "Architecture",
+            str(env.get("machine", "arm64")),
+            f"Python {env.get('python_version', '')}",
+            "#38bdf8",
+        )
     with c2:
-        render_kpi_card("CPU / RAM", f"{env.get('cpu_count', '?')} cores", f"{env.get('total_ram_gb', '?')} GB RAM", "#10b981")
+        render_kpi_card(
+            "CPU / RAM",
+            f"{env.get('cpu_count', '?')} cores",
+            f"{env.get('total_ram_gb', '?')} GB RAM",
+            "#10b981",
+        )
     with c3:
-        render_kpi_card("Apache Spark", str(env.get("spark_version", "4.0.5")), "Local cluster mode", "#818cf8")
+        render_kpi_card(
+            "Apache Spark",
+            str(env.get("spark_version", "4.0.5")),
+            "Local cluster mode",
+            "#818cf8",
+        )
     with c4:
-        render_kpi_card("Benchmark Runs", str(len(results)), "Measured locally", "#f59e0b")
+        render_kpi_card(
+            "Benchmark Runs", str(len(results)), "Measured locally", "#f59e0b"
+        )
 
 if not results:
-    st.info("No benchmark results found yet. Click the button above to run the benchmark suite.")
+    st.info(
+        "No benchmark results found yet. Click the button above to run the benchmark suite."
+    )
     render_sidebar_footer(health)
     st.stop()
 
@@ -80,7 +108,18 @@ if not batch_df.empty:
 
 st.subheader("All Measured Benchmark Records")
 st.dataframe(
-    bdf[["experiment_name", "category", "engine", "dataset_size", "duration_ms", "throughput_rps", "memory_mb", "created_at"]],
+    bdf[
+        [
+            "experiment_name",
+            "category",
+            "engine",
+            "dataset_size",
+            "duration_ms",
+            "throughput_rps",
+            "memory_mb",
+            "created_at",
+        ]
+    ],
     use_container_width=True,
     hide_index=True,
 )

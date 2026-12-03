@@ -17,7 +17,9 @@ router = APIRouter(prefix="/quality", tags=["quality"])
 async def list_quality_reports(limit: int = 40) -> list[dict[str, Any]]:
     with get_session() as session:
         rows = session.scalars(
-            select(DataQualityReport).order_by(desc(DataQualityReport.created_at)).limit(min(limit, 200))
+            select(DataQualityReport)
+            .order_by(desc(DataQualityReport.created_at))
+            .limit(min(limit, 200))
         ).all()
         return [
             {
@@ -42,7 +44,9 @@ async def list_quality_reports(limit: int = 40) -> list[dict[str, Any]]:
 async def list_rejected_records(limit: int = 100) -> list[dict[str, Any]]:
     with get_session() as session:
         rows = session.scalars(
-            select(RejectedRecord).order_by(desc(RejectedRecord.created_at)).limit(min(limit, 300))
+            select(RejectedRecord)
+            .order_by(desc(RejectedRecord.created_at))
+            .limit(min(limit, 300))
         ).all()
         return [
             {
@@ -73,5 +77,7 @@ async def get_dlq_summary() -> dict[str, Any]:
 
 
 @router.post("/dlq/replay")
-async def replay_dlq_records(dataset_name: str = "orders", limit: int = 5000) -> dict[str, Any]:
+async def replay_dlq_records(
+    dataset_name: str = "orders", limit: int = 5000
+) -> dict[str, Any]:
     return DataQualityEngine().replay_dlq(dataset_name=dataset_name, limit=limit)

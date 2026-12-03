@@ -24,7 +24,9 @@ async def get_benchmark_results(limit: int = 100) -> dict[str, Any]:
     settings = get_settings()
     with get_session() as session:
         rows = session.scalars(
-            select(BenchmarkResult).order_by(desc(BenchmarkResult.created_at)).limit(min(limit, 200))
+            select(BenchmarkResult)
+            .order_by(desc(BenchmarkResult.created_at))
+            .limit(min(limit, 200))
         ).all()
 
     latest_file = settings.benchmark_results_path / "latest_benchmarks.json"
@@ -36,8 +38,8 @@ async def get_benchmark_results(limit: int = 100) -> dict[str, Any]:
                 "generated_at": payload.get("generated_at"),
                 "environment": payload.get("environment", {}),
             }
-        except Exception:
-            pass
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            file_meta = {}
 
     return {
         "metadata": file_meta,

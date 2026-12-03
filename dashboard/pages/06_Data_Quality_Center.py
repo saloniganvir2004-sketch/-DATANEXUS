@@ -1,11 +1,18 @@
 """06. Data Quality Center — validation scores, rule breakdowns, DLQ records, and trends."""
 
+import httpx
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from dashboard.client import DataNexusClient
-from dashboard.theme import inject_theme, render_hero, render_kpi_card, render_sidebar_footer, style_plotly
+from dashboard.theme import (
+    inject_theme,
+    render_hero,
+    render_kpi_card,
+    render_sidebar_footer,
+    style_plotly,
+)
 
 inject_theme("06. Data Quality Center")
 render_hero(
@@ -19,7 +26,7 @@ try:
     reports = client.list_quality_reports(limit=30)
     rejected = client.list_rejected_records(limit=100)
     dlq_summary = client.get_dlq_summary()
-except Exception as exc:
+except (httpx.HTTPError, RuntimeError, ValueError) as exc:
     st.error(f"Backend error: {exc}")
     st.stop()
 
@@ -29,11 +36,13 @@ with b1:
         with st.spinner("Running quality checks across Bronze & Silver..."):
             try:
                 res = client.run_quality_audit()
-                st.success(f"Audit `{res['run_id']}` completed (quality_score={res['quality_score']}%).")
+                st.success(
+                    f"Audit `{res['run_id']}` completed (quality_score={res['quality_score']}%)."
+                )
                 reports = client.list_quality_reports(limit=30)
                 rejected = client.list_rejected_records(limit=100)
                 dlq_summary = client.get_dlq_summary()
-            except Exception as exc:
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 st.error(f"Audit failed: {exc}")
 with b2:
     if st.button("Run Safe DLQ Replay (orders)"):
@@ -48,7 +57,7 @@ with b2:
                 )
                 rejected = client.list_rejected_records(limit=100)
                 dlq_summary = client.get_dlq_summary()
-            except Exception as exc:
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 st.error(f"DLQ replay failed: {exc}")
 
 rep_df = pd.DataFrame(reports)
@@ -56,11 +65,26 @@ if not rep_df.empty:
     latest = reports[0]
     c1, c2, c3, c4 = st.columns(4)
     with c1:
-        render_kpi_card("Latest Quality Score", f"{latest['quality_score']}%", f"{latest['layer']}.{latest['dataset_name']}", "#10b981")
+        render_kpi_card(
+            "Latest Quality Score",
+            f"{latest['quality_score']}%",
+            f"{latest['layer']}.{latest['dataset_name']}",
+            "#10b981",
+        )
     with c2:
-        render_kpi_card("Total Records Checked", f"{latest['total_records']:,}", f"Passed: {latest['passed_records']:,}", "#38bdf8")
+        render_kpi_card(
+            "Total Records Checked",
+            f"{latest['total_records']:,}",
+            f"Passed: {latest['passed_records']:,}",
+            "#38bdf8",
+        )
     with c3:
-        render_kpi_card("Latest Rejected Rows", f"{latest['rejected_records']:,}", "Isolated to DLQ", "#ef4444")
+        render_kpi_card(
+            "Latest Rejected Rows",
+            f"{latest['rejected_records']:,}",
+            "Isolated to DLQ",
+            "#ef4444",
+        )
     with c4:
         render_kpi_card(
             "Unprocessed DLQ Rows",
@@ -90,7 +114,18 @@ if not rep_df.empty:
 
     st.subheader("Quality Validation Reports")
     st.dataframe(
-        rep_df[["report_id", "dataset_name", "layer", "total_records", "passed_records", "rejected_records", "quality_score", "created_at"]],
+        rep_df[
+            [
+                "report_id",
+                "dataset_name",
+                "layer",
+                "total_records",
+                "passed_records",
+                "rejected_records",
+                "quality_score",
+                "created_at",
+            ]
+        ],
         use_container_width=True,
         hide_index=True,
     )
@@ -99,11 +134,26 @@ else:
 
 st.subheader("DLQ Quarantine Breakdown & Records")
 if dlq_summary["breakdown"]:
-    st.dataframe(pd.DataFrame(dlq_summary["breakdown"]), use_container_width=True, hide_index=True)
+    st.dataframe(
+        pd.DataFrame(dlq_summary["breakdown"]),
+        use_container_width=True,
+        hide_index=True,
+    )
 if rejected:
     rej_df = pd.DataFrame(rejected)
     st.dataframe(
-        rej_df[["id", "report_id", "dataset_name", "rule_name", "reason", "reprocessed", "raw_payload", "created_at"]],
+        rej_df[
+            [
+                "id",
+                "report_id",
+                "dataset_name",
+                "rule_name",
+                "reason",
+                "reprocessed",
+                "raw_payload",
+                "created_at",
+            ]
+        ],
         use_container_width=True,
         hide_index=True,
     )

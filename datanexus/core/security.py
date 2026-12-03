@@ -84,7 +84,9 @@ def validate_rest_url(url: str, *, allow_private_networks: bool = True) -> str:
         if ip_obj.is_link_local or ip_obj.is_multicast:
             raise SecurityViolationError(f"Access to IP '{host}' is forbidden.")
         if not allow_private_networks and (ip_obj.is_private or ip_obj.is_loopback):
-            raise SecurityViolationError(f"Private network IP '{host}' is disabled by policy.")
+            raise SecurityViolationError(
+                f"Private network IP '{host}' is disabled by policy."
+            )
     except ValueError:
         pass
 
@@ -103,5 +105,5 @@ def redact_url_credentials(url: str) -> str:
         if parsed.port:
             netloc = f"{netloc}:{parsed.port}"
         return urlunparse(parsed._replace(netloc=netloc))
-    except Exception:
+    except (ValueError, TypeError):
         return "***redacted***"

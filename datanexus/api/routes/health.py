@@ -89,7 +89,9 @@ async def get_observability_overview() -> dict[str, Any]:
         pipelines = session.scalars(select(PipelineDefinition)).all()
         assets = session.scalars(select(LakehouseAsset)).all()
         dq_reports = session.scalars(
-            select(DataQualityReport).order_by(desc(DataQualityReport.created_at)).limit(50)
+            select(DataQualityReport)
+            .order_by(desc(DataQualityReport.created_at))
+            .limit(50)
         ).all()
         audits = session.scalars(
             select(AuditLog).order_by(desc(AuditLog.created_at)).limit(20)
@@ -108,21 +110,29 @@ async def get_observability_overview() -> dict[str, Any]:
     failed = sum(1 for r in all_runs if r.status in {"failed", "partial"})
     total_records_out = sum(r.records_out for r in all_runs)
     total_rejected_across_runs = sum(r.records_rejected for r in all_runs)
-    durations = [r.duration_ms for r in all_runs if r.duration_ms is not None and r.duration_ms > 0]
+    durations = [
+        r.duration_ms
+        for r in all_runs
+        if r.duration_ms is not None and r.duration_ms > 0
+    ]
     avg_duration_ms = round(sum(durations) / len(durations), 2) if durations else 0.0
     throughputs = [
         r.records_out / (r.duration_ms / 1000.0)
         for r in all_runs
         if r.duration_ms and r.duration_ms > 0 and r.records_out > 0
     ]
-    avg_throughput_rps = round(sum(throughputs) / len(throughputs), 2) if throughputs else 0.0
+    avg_throughput_rps = (
+        round(sum(throughputs) / len(throughputs), 2) if throughputs else 0.0
+    )
     dq_scores = [q.quality_score for q in dq_reports]
     avg_dq_score = round(sum(dq_scores) / len(dq_scores), 2) if dq_scores else 100.0
 
     return {
         "kpis": {
             "total_pipeline_runs": total_runs,
-            "success_rate_pct": round((succeeded / total_runs) * 100.0, 2) if total_runs else 100.0,
+            "success_rate_pct": round((succeeded / total_runs) * 100.0, 2)
+            if total_runs
+            else 100.0,
             "latest_pipeline_health_pct": recovery_health["health_score"],
             "failed_runs": failed,
             "unresolved_failed_runs": recovery_health["unresolved_failed_runs"],

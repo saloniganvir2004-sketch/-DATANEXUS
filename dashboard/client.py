@@ -25,7 +25,7 @@ class DataNexusClient:
                 try:
                     err = resp.json().get("error", {})
                     msg = err.get("message") or resp.text
-                except Exception:
+                except ValueError:
                     msg = resp.text
                 raise RuntimeError(f"API {resp.status_code}: {msg}")
             return resp.json()
@@ -57,7 +57,9 @@ class DataNexusClient:
             },
         )
 
-    def backfill_pipeline(self, pipeline_name: str, partitions: list[str]) -> dict[str, Any]:
+    def backfill_pipeline(
+        self, pipeline_name: str, partitions: list[str]
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             f"/api/v1/pipelines/{pipeline_name}/backfill",
@@ -104,19 +106,26 @@ class DataNexusClient:
         self, layer: str, dataset_name: str, limit: int = 50
     ) -> dict[str, Any]:
         return self._request(
-            "GET", f"/api/v1/lakehouse/assets/{layer}/{dataset_name}/preview?limit={limit}"
+            "GET",
+            f"/api/v1/lakehouse/assets/{layer}/{dataset_name}/preview?limit={limit}",
         )
 
     def run_spark_etl(self) -> dict[str, Any]:
         return self._request("POST", "/api/v1/processing/spark-etl")
 
-    def run_sql_comparison(self, dataset_name: str = "orders_clean", layer: str = "silver") -> dict[str, Any]:
+    def run_sql_comparison(
+        self, dataset_name: str = "orders_clean", layer: str = "silver"
+    ) -> dict[str, Any]:
         return self._request(
-            "POST", f"/api/v1/processing/sql-comparison?dataset_name={dataset_name}&layer={layer}"
+            "POST",
+            f"/api/v1/processing/sql-comparison?dataset_name={dataset_name}&layer={layer}",
         )
 
     def run_partition_pruning(
-        self, dataset_name: str = "orders_clean", layer: str = "silver", target_partition_value: str | None = None
+        self,
+        dataset_name: str = "orders_clean",
+        layer: str = "silver",
+        target_partition_value: str | None = None,
     ) -> dict[str, Any]:
         return self._request(
             "POST",
@@ -131,7 +140,9 @@ class DataNexusClient:
     def get_streaming_status(self) -> dict[str, Any]:
         return self._request("GET", "/api/v1/streaming/status")
 
-    def produce_stream_events(self, count: int = 150, inject_corrupt_ratio: float = 0.05) -> dict[str, Any]:
+    def produce_stream_events(
+        self, count: int = 150, inject_corrupt_ratio: float = 0.05
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/api/v1/streaming/produce",
@@ -139,7 +150,9 @@ class DataNexusClient:
         )
 
     def consume_stream_events(self, max_events: int = 1000) -> dict[str, Any]:
-        return self._request("POST", "/api/v1/streaming/consume", json={"max_events": max_events})
+        return self._request(
+            "POST", "/api/v1/streaming/consume", json={"max_events": max_events}
+        )
 
     def list_quality_reports(self, limit: int = 40) -> list[dict[str, Any]]:
         return self._request("GET", f"/api/v1/quality/reports?limit={limit}")
@@ -153,9 +166,12 @@ class DataNexusClient:
     def get_dlq_summary(self) -> dict[str, Any]:
         return self._request("GET", "/api/v1/quality/dlq/summary")
 
-    def replay_dlq(self, dataset_name: str = "orders", limit: int = 5000) -> dict[str, Any]:
+    def replay_dlq(
+        self, dataset_name: str = "orders", limit: int = 5000
+    ) -> dict[str, Any]:
         return self._request(
-            "POST", f"/api/v1/quality/dlq/replay?dataset_name={dataset_name}&limit={limit}"
+            "POST",
+            f"/api/v1/quality/dlq/replay?dataset_name={dataset_name}&limit={limit}",
         )
 
     def get_lineage_graph(self) -> dict[str, Any]:
@@ -174,4 +190,6 @@ class DataNexusClient:
         return self._request("GET", f"/api/v1/benchmarks/results?limit={limit}")
 
     def run_benchmarks(self, include_large: bool = False) -> dict[str, Any]:
-        return self._request("POST", "/api/v1/benchmarks/run", json={"include_large": include_large})
+        return self._request(
+            "POST", "/api/v1/benchmarks/run", json={"include_large": include_large}
+        )

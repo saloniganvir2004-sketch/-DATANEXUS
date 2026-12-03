@@ -135,7 +135,7 @@ flowchart LR
 ## 8. Installation Instructions
 
 ```bash
-git clone <repository-url> DATANEXUS
+git clone https://github.com/saloniganvir2004-sketch/-DATANEXUS.git DATANEXUS
 cd DATANEXUS
 python3.12 -m venv .venv
 source .venv/bin/activate

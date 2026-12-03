@@ -16,7 +16,9 @@ class LocalEventBroker:
 
     def __init__(self, base_dir: Path | None = None) -> None:
         settings = get_settings()
-        self.base_dir = (base_dir or (settings.lakehouse_path / "stream_queue")).resolve()
+        self.base_dir = (
+            base_dir or (settings.lakehouse_path / "stream_queue")
+        ).resolve()
         self.base_dir.mkdir(parents=True, exist_ok=True)
 
     def _topic_file(self, topic: str) -> Path:
@@ -53,16 +55,15 @@ class LocalEventBroker:
             return []
 
         records: list[dict[str, Any]] = []
-        with _LOCK:
-            with path.open("r", encoding="utf-8") as f:
-                for line in f:
-                    if not line.strip():
-                        continue
-                    item = json.loads(line)
-                    if int(item["offset"]) >= offset:
-                        records.append(item)
-                        if len(records) >= max_events:
-                            break
+        with _LOCK, path.open("r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                if int(item["offset"]) >= offset:
+                    records.append(item)
+                    if len(records) >= max_events:
+                        break
         return records
 
     def topic_stats(self, topic: str) -> dict[str, Any]:
@@ -72,4 +73,8 @@ class LocalEventBroker:
             return {"topic": topic, "total_events": 0, "size_bytes": 0}
         with path.open("r", encoding="utf-8") as f:
             count = sum(1 for line in f if line.strip())
-        return {"topic": topic, "total_events": count, "size_bytes": path.stat().st_size}
+        return {
+            "topic": topic,
+            "total_events": count,
+            "size_bytes": path.stat().st_size,
+        }

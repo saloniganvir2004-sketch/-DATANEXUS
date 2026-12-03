@@ -40,7 +40,10 @@ def test_resolve_safe_path_blocks_traversal(tmp_path: Path) -> None:
 
 
 def test_validate_rest_url_blocks_metadata_and_schemes() -> None:
-    assert validate_rest_url("https://example.com/api/data") == "https://example.com/api/data"
+    assert (
+        validate_rest_url("https://example.com/api/data")
+        == "https://example.com/api/data"
+    )
     with pytest.raises(SecurityViolationError):
         validate_rest_url("http://169.254.169.254/latest/meta-data/")
     with pytest.raises(SecurityViolationError):
@@ -48,6 +51,8 @@ def test_validate_rest_url_blocks_metadata_and_schemes() -> None:
 
 
 def test_redact_url_credentials() -> None:
-    redacted = redact_url_credentials("postgresql+psycopg://datanexus:secret_pass@localhost:5432/dn")
+    redacted = redact_url_credentials(
+        "postgresql+psycopg://datanexus:secret_pass@localhost:5432/dn"
+    )
     assert "secret_pass" not in redacted
     assert "***" in redacted

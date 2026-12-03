@@ -1,7 +1,7 @@
 """Stream consumer with event-time windowing, validation, checkpointing, and DLQ routing."""
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
@@ -73,7 +73,7 @@ class StreamConsumer:
         valid_records: list[dict[str, Any]] = []
         dlq_records: list[dict[str, Any]] = []
         latencies: list[float] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for msg in messages:
             offset = int(msg["offset"])
@@ -96,14 +96,16 @@ class StreamConsumer:
             try:
                 evt_dt = datetime.fromisoformat(str(payload.get("event_timestamp")))
                 if evt_dt.tzinfo is None:
-                    evt_dt = evt_dt.replace(tzinfo=timezone.utc)
+                    evt_dt = evt_dt.replace(tzinfo=UTC)
                 payload["event_window_minute"] = evt_dt.strftime("%Y-%m-%d %H:%M")
                 latencies.append(max(0.0, (now - evt_dt).total_seconds() * 1000.0))
-            except Exception:
+            except (ValueError, TypeError, OverflowError):
                 errors.append("invalid event_timestamp")
 
             if errors:
-                dlq_records.append({"offset": offset, "errors": errors, "payload": payload})
+                dlq_records.append(
+                    {"offset": offset, "errors": errors, "payload": payload}
+                )
             else:
                 valid_records.append(payload)
 
@@ -120,13 +122,12 @@ class StreamConsumer:
                 sync_postgres=True,
                 mode="append",
             )
-            agg_df = (
-                valid_df.groupby(["event_window_minute", "region", "event_type"], as_index=False)
-                .agg(
-                    event_count=("event_id", "count"),
-                    total_amount=("amount", "sum"),
-                    avg_latency_ms=("latency_ms", "mean"),
-                )
+            agg_df = valid_df.groupby(
+                ["event_window_minute", "region", "event_type"], as_index=False
+            ).agg(
+                event_count=("event_id", "count"),
+                total_amount=("amount", "sum"),
+                avg_latency_ms=("latency_ms", "mean"),
             )
             agg_df["total_amount"] = agg_df["total_amount"].round(2)
             agg_df["avg_latency_ms"] = agg_df["avg_latency_ms"].round(2)
@@ -153,7 +154,10 @@ class StreamConsumer:
                         component="streaming",
                         dataset_name="telemetry_stream",
                         last_offset=new_offset,
-                        state_json={"topic": target_topic, "consumer_group": consumer_group},
+                        state_json={
+                            "topic": target_topic,
+                            "consumer_group": consumer_group,
+                        },
                     )
                 )
             else:
@@ -191,7 +195,10 @@ class StreamConsumer:
                         target_layer="silver",
                         transformation_name="event_time_window_aggregation",
                         transformation_type="streaming_window",
-                        column_mapping={"event_timestamp": "event_window_minute", "amount": "total_amount"},
+                        column_mapping={
+                            "event_timestamp": "event_window_minute",
+                            "amount": "total_amount",
+                        },
                     )
                 )
 
