@@ -190,6 +190,10 @@ docker compose --profile v2-storage --profile v2-streaming up -d
 
 ---
 
+## Dashboard Preview
+
+![DATANEXUS Enterprise Dashboard](docs/screenshots/dashboard-overview.png)
+
 ## 10. Dashboard Modules
 
 The Streamlit UI (`dashboard/app.py` + `dashboard/pages/`) provides 10 operational views connected directly to the FastAPI backend:
